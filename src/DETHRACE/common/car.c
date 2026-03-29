@@ -1742,13 +1742,17 @@ void ControlCar4(tCar_spec* c, br_scalar dt) {
             c->turn_speed = 0.f;
         }
         if (c->velocity_car_space.v[2] > 0.f) {
-            c->turn_speed += dt * 0.01f / .04f / 2.f * 2.f;
-        } else if ((c->curvature >= 0.f && c->omega.v[1] >= -.001f) || c->turn_speed != 0.f) {
-            c->turn_speed += dt / .04f * (0.05f / (BrVector3Length(&c->v) + 5.f)) / 2.f * .5f;
+            c->turn_speed += dt * .01 / .04 / 2. * 2.;
         } else {
-            c->turn_speed = dt / .04f * (.05f / (BrVector3Length(&c->v) + 5.f)) * 4.f / 2.f * .5f;
-            if (c->omega.v[1] < -.01f) {
-                c->turn_speed -= dt * .01f / (harness_game_config.physics_step_time / 1000.f) / 2.f * c->omega.v[1] * 2.f;
+            if ((c->curvature < 0.f || c->omega.v[1] < -.001) && c->turn_speed == 0.f) {
+                c->turn_speed = dt / .04f * (.05f / (5.f + BrVector3Length(&c->v))) * 4.f / 2.f * .5;
+                if (c->omega.v[1] < -.01) {
+                    c->turn_speed -= dt * .01 / .04 / 2. * c->omega.v[1] * 2.;
+                } else {
+                    c->turn_speed += dt / .04f * (.05f / (5.f + BrVector3Length(&c->v))) / 2.f * .5;
+                }
+            } else {
+                c->turn_speed += dt / .04f * (.05f / (5.f + BrVector3Length(&c->v))) / 2.f * .5;
             }
         }
     }
@@ -1757,13 +1761,17 @@ void ControlCar4(tCar_spec* c, br_scalar dt) {
             c->turn_speed = 0.f;
         }
         if (c->velocity_car_space.v[2] > 0.f) {
-            c->turn_speed -= dt * .01f / .04f / 2.f * 2.f;
-        } else if ((c->curvature <= 0.f && c->omega.v[1] <= .001f) || c->turn_speed != 0.f) {
-            c->turn_speed -= dt / .04f * (.05f / (BrVector3Length(&c->v) + 5.f)) / 2.f * .5f;
+            c->turn_speed -= dt * .01 / .04 / 2. * 2.;
         } else {
-            c->turn_speed = dt / .04f * (.05f / (BrVector3Length(&c->v) + 5.f)) * -4.f / 2.f * .5f;
-            if (c->omega.v[1] < -.01f) {
-                c->turn_speed -= dt * .01f / (harness_game_config.physics_step_time / 1000.f) / 2.f * c->omega.v[1] * 2.f;
+            if ((c->curvature > 0.f || c->omega.v[1] > .001) && c->turn_speed == 0.f) {
+                c->turn_speed = dt / .04f * (.05f / (5.f + BrVector3Length(&c->v))) * -4.f / 2.f * .5;
+                if (c->omega.v[1] < -.01) {
+                    c->turn_speed -= dt * .01 / .04 / 2. * c->omega.v[1] * 2.;
+                } else {
+                    c->turn_speed -= dt / .04f * (.05f / (5.f + BrVector3Length(&c->v))) / 2.f * .5;
+                }
+            } else {
+                c->turn_speed -= dt / .04f * (.05f / (5.f + BrVector3Length(&c->v))) / 2.f * .5;
             }
         }
     }
@@ -1774,9 +1782,11 @@ void ControlCar4(tCar_spec* c, br_scalar dt) {
     }
     c->curvature += c->turn_speed;
     if (c->joystick.left > 0) {
-        c->curvature = (float)c->joystick.left * (float)c->joystick.left / 4294967300.f * c->maxcurve;
+        ts = (float)c->joystick.left * (float)c->joystick.left / 4294967296.f;
+        c->curvature = ts * c->maxcurve;
     } else if (c->joystick.right >= 0) {
-        c->curvature = -((float)c->joystick.right * (float)c->joystick.right / 4294967300.f) * c->maxcurve;
+        ts = (float)c->joystick.right * (float)c->joystick.right / 4294967296.f;
+        c->curvature = c->maxcurve * -ts;
     }
     if (c->curvature > c->maxcurve) {
         c->curvature = c->maxcurve;
