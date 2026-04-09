@@ -1601,39 +1601,40 @@ int LoadFlic(int pIndex) {
     if (pIndex < 0) {
         return 0;
     }
-    if (gMain_flic_list[pIndex].data_ptr != NULL) {
-        MAMSLock((void**)&gMain_flic_list[pIndex].data_ptr);
-        return 1;
-    }
-    if (gPlay_from_disk) {
-        gMain_flic_list[pIndex].data_ptr = NULL;
-        return 1;
-    }
-    PossibleService();
-    PathCat(the_path, gApplication_path, "ANIM");
-    PathCat(the_path, the_path, gMain_flic_list[pIndex].file_name);
-    f = DRfopen(the_path, "rb");
-
-    if (f == NULL) {
-        FatalError(kFatalError_LoadFlicFile_S, gMain_flic_list[pIndex].file_name);
-    }
-
-    gMain_flic_list[pIndex].the_size = GetFileLength(f);
-    gMain_flic_list[pIndex].data_ptr = BrMemAllocate(gMain_flic_list[pIndex].the_size, 0x90u);
-
     if (gMain_flic_list[pIndex].data_ptr == NULL) {
-        if (AllocationErrorsAreFatal()) {
-            FatalError(kFatalError_AllocateFlicFile_S, gMain_flic_list[pIndex].file_name);
-        }
-#ifdef DETHRACE_FIX_BUGS
-        fclose(f);
-#endif
-        return 0;
-    }
+        if (gPlay_from_disk) {
+            gMain_flic_list[pIndex].data_ptr = NULL;
+        } else {
+            PossibleService();
+            PathCat(the_path, gApplication_path, "ANIM");
+            PathCat(the_path, the_path, gMain_flic_list[pIndex].file_name);
+            f = DRfopen(the_path, "rb");
 
-    fread(gMain_flic_list[pIndex].data_ptr, 1, gMain_flic_list[pIndex].the_size, f);
-    strcpy(gLast_flic_name, gMain_flic_list[pIndex].file_name);
-    fclose(f);
+            if (f == NULL) {
+                FatalError(kFatalError_LoadFlicFile_S, gMain_flic_list[pIndex].file_name);
+            }
+
+            gMain_flic_list[pIndex].the_size = GetFileLength(f);
+            gMain_flic_list[pIndex].data_ptr = BrMemAllocate(gMain_flic_list[pIndex].the_size, 0x90u);
+
+            if (gMain_flic_list[pIndex].data_ptr == NULL) {
+                if (AllocationErrorsAreFatal()) {
+                    FatalError(kFatalError_AllocateFlicFile_S, gMain_flic_list[pIndex].file_name);
+                } else {
+                }
+#ifdef DETHRACE_FIX_BUGS
+                fclose(f);
+#endif
+                return 0;
+            }
+
+            fread(gMain_flic_list[pIndex].data_ptr, 1, gMain_flic_list[pIndex].the_size, f);
+            strcpy(gLast_flic_name, gMain_flic_list[pIndex].file_name);
+            fclose(f);
+        }
+    } else {
+        MAMSLock((void**)&gMain_flic_list[pIndex].data_ptr);
+    }
     return 1;
 }
 
