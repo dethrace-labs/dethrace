@@ -1827,16 +1827,15 @@ int ConditionallyFillWithSky(br_pixelmap* pPixelmap) {
 
     if (gProgram_state.current_depth_effect.sky_texture != NULL && (gLast_camera_special_volume == NULL || gLast_camera_special_volume->sky_col < 0)) {
         return 0;
+    } else {
     }
 
     if (gProgram_state.current_depth_effect.type == eDepth_effect_fog || gSwap_depth_effect_type == eDepth_effect_fog) {
         bgnd_col = 255;
-    } else if (gProgram_state.current_depth_effect.type && gSwap_depth_effect_type) {
-        if (gLast_camera_special_volume && gLast_camera_special_volume->sky_col >= 0) {
-            bgnd_col = gLast_camera_special_volume->sky_col;
-        } else {
-            bgnd_col = 0;
-        }
+    } else if (!gProgram_state.current_depth_effect.type || !gSwap_depth_effect_type) {
+        bgnd_col = 0;
+    } else if (gLast_camera_special_volume && gLast_camera_special_volume->sky_col >= 0) {
+        bgnd_col = gLast_camera_special_volume->sky_col;
     } else {
         bgnd_col = 0;
     }
