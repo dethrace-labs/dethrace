@@ -1896,12 +1896,13 @@ void CheckSystemKeys(int pRacing) {
 
     start_menu_time = PDGetTotalTime();
     CheckQuit();
-    if (!gAction_replay_mode) {
+    if (gAction_replay_mode == 0) {
         CheckLoadSave();
+    } else {
     }
     AddLostTime(PDGetTotalTime() - start_menu_time);
     CheckToggles(pRacing);
-    if (pRacing & !gAction_replay_mode) {
+    if (pRacing && !gAction_replay_mode) {
         CheckOtherRacingKeys();
     }
 }
