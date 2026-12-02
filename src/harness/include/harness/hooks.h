@@ -2,6 +2,7 @@
 #define HARNESS_HOOKS_H
 
 #include "brender.h"
+#include "harness/gamepad.h"
 #include <stdio.h>
 
 typedef enum tHarness_window_type {
@@ -31,6 +32,9 @@ typedef struct tHarness_platform {
     void (*SetKeyHandler)(void (*handler_func)(void));
     // Get keyboard state. Argument expected to point to 32 byte buffer - 1 bit per key
     void (*GetKeyboardState)(br_uint_32* buffer);
+
+    // Fully overwrite a portable snapshot of the active physical gamepad.
+    void (*GetGamepadState)(tHarness_gamepad_state* state);
 
     // Sleep
     void (*Sleep)(br_uint_32 dwMilliseconds);

@@ -49,6 +49,8 @@ target_sources(harness PRIVATE
     ascii_tables.h
     harness_trace.c
     harness.c
+    gamepad.c
+    include/harness/gamepad.h
     harness.h
 
     "${CMAKE_CURRENT_BINARY_DIR}/version.h"

@@ -304,6 +304,7 @@ static int SDL1_Harness_Platform_Init(tHarness_platform* platform) {
     platform->DestroyWindow = SDL1_Harness_DestroyWindow;
     platform->SetKeyHandler = SDL1_Harness_SetKeyHandler;
     platform->GetKeyboardState = SDL1_Harness_GetKeyboardState;
+    platform->GetGamepadState = Harness_GetGamepadState_NoOp;
     platform->GetMousePosition = SDL1_Harness_GetMousePosition;
     platform->GetMouseButtons = SDL1_Harness_GetMouseButtons;
     platform->ShowErrorMessage = SDL1_Harness_ShowErrorMessage;

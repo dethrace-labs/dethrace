@@ -111,7 +111,66 @@ static int SDL2_Harness_SetWindowPos(void* hWnd, int x, int y, int nWidth, int n
     return 0;
 }
 
+/* Only this backend owns the SDL handle. The first available gamepad remains
+ * selected until it disconnects; other gamepads never displace it. */
+static SDL_GameController* gamepad;
+static int gamepad_initialized;
+
+static void SDL2_Harness_FindGamepad(void) {
+    if (!gamepad_initialized) {
+        return;
+    }
+    if (gamepad != NULL) {
+        if (SDL2_GameControllerGetAttached(gamepad)) {
+            return;
+        }
+        SDL2_GameControllerClose(gamepad);
+        gamepad = NULL;
+    }
+    int count = SDL2_NumJoysticks();
+    for (int i = 0; i < count; i++) {
+        if (SDL2_IsGameController(i)) {
+            gamepad = SDL2_GameControllerOpen(i);
+            if (gamepad != NULL) {
+                break;
+            }
+        }
+    }
+}
+
+static void SDL2_Harness_GetGamepadState(tHarness_gamepad_state* state) {
+    static const SDL_GameControllerAxis axis_map[eHarness_gamepad_axis_count] = {
+        SDL_CONTROLLER_AXIS_LEFTX, SDL_CONTROLLER_AXIS_LEFTY, SDL_CONTROLLER_AXIS_RIGHTX, SDL_CONTROLLER_AXIS_RIGHTY, SDL_CONTROLLER_AXIS_TRIGGERLEFT, SDL_CONTROLLER_AXIS_TRIGGERRIGHT
+    };
+    static const SDL_GameControllerButton button_map[eHarness_gamepad_button_count] = {
+        SDL_CONTROLLER_BUTTON_A, SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_X, SDL_CONTROLLER_BUTTON_Y, SDL_CONTROLLER_BUTTON_BACK, SDL_CONTROLLER_BUTTON_GUIDE, SDL_CONTROLLER_BUTTON_START, SDL_CONTROLLER_BUTTON_LEFTSTICK, SDL_CONTROLLER_BUTTON_RIGHTSTICK, SDL_CONTROLLER_BUTTON_LEFTSHOULDER, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, SDL_CONTROLLER_BUTTON_DPAD_UP, SDL_CONTROLLER_BUTTON_DPAD_DOWN, SDL_CONTROLLER_BUTTON_DPAD_LEFT, SDL_CONTROLLER_BUTTON_DPAD_RIGHT
+    };
+
+    memset(state, 0, sizeof(*state));
+    if (gamepad == NULL || !SDL2_GameControllerGetAttached(gamepad)) {
+        return;
+    }
+    state->connected = 1;
+    /* Release input while unfocused, matching the mouse input policy. */
+    if (window == NULL || !(SDL2_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS)) {
+        return;
+    }
+    for (int i = 0; i < eHarness_gamepad_axis_count; i++) {
+        state->axes[i] = SDL2_GameControllerGetAxis(gamepad, axis_map[i]);
+    }
+    for (int i = 0; i < eHarness_gamepad_button_count; i++) {
+        if (SDL2_GameControllerGetButton(gamepad, button_map[i])) {
+            state->buttons |= 1u << i;
+        }
+    }
+}
+
 static void SDL2_Harness_DestroyWindow(void) {
+    if (gamepad != NULL) {
+        SDL2_GameControllerClose(gamepad);
+        gamepad = NULL;
+    }
+    gamepad_initialized = 0;
     // SDL2_GL_DeleteContext(context);
     if (window != NULL) {
         SDL2_DestroyWindow(window);
@@ -131,6 +190,11 @@ static void SDL2_Harness_ProcessWindowMessages(void) {
 
     while (SDL2_PollEvent(&event)) {
         switch (event.type) {
+        case SDL_CONTROLLERDEVICEADDED:
+        case SDL_CONTROLLERDEVICEREMOVED:
+            SDL2_Harness_FindGamepad();
+            break;
+
         case SDL_KEYDOWN:
         case SDL_KEYUP:
             if (event.key.windowID != SDL2_GetWindowID(window)) {
@@ -259,6 +323,15 @@ static void SDL2_Harness_CreateWindow(const char* title, int width, int height, 
 
     if (SDL2_Init(SDL_INIT_VIDEO) != 0) {
         LOG_PANIC2("SDL_INIT_VIDEO error: %s", SDL2_GetError());
+    }
+
+    if (!gamepad_initialized) {
+        if (SDL2_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0) {
+            LOG_WARN2("Gamepad initialization failed: %s", SDL2_GetError());
+        } else {
+            gamepad_initialized = 1;
+            SDL2_Harness_FindGamepad();
+        }
     }
 
     extra_window_flags = SDL_WINDOW_RESIZABLE;
@@ -391,6 +464,7 @@ static int SDL2_Harness_Platform_Init(tHarness_platform* platform) {
     platform->DestroyWindow = SDL2_Harness_DestroyWindow;
     platform->SetKeyHandler = SDL2_Harness_SetKeyHandler;
     platform->GetKeyboardState = SDL2_Harness_GetKeyboardState;
+    platform->GetGamepadState = SDL2_Harness_GetGamepadState;
     platform->GetMousePosition = SDL2_Harness_GetMousePosition;
     platform->GetMouseButtons = SDL2_Harness_GetMouseButtons;
     platform->ShowErrorMessage = SDL2_Harness_ShowErrorMessage;

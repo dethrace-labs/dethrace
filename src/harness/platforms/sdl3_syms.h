@@ -4,6 +4,13 @@
 #include <SDL3/SDL.h>
 
 #define FOREACH_SDL3_SYM(X)                                                                             \
+    X(InitSubSystem, bool, (SDL_InitFlags))                                                           \
+    X(GetGamepads, SDL_JoystickID*, (int*))                                                           \
+    X(OpenGamepad, SDL_Gamepad*, (SDL_JoystickID))                                                    \
+    X(CloseGamepad, void, (SDL_Gamepad*))                                                             \
+    X(GamepadConnected, bool, (SDL_Gamepad*))                                                         \
+    X(GetGamepadAxis, Sint16, (SDL_Gamepad*, SDL_GamepadAxis))                                        \
+    X(GetGamepadButton, bool, (SDL_Gamepad*, SDL_GamepadButton))                                      \
     X(free, void, (void *))                                                                             \
     X(Init, bool, (Uint32))                                                                             \
     X(Quit, void, (void))                                                                               \

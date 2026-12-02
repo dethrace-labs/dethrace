@@ -4,6 +4,14 @@
 #include <SDL.h>
 
 #define FOREACH_SDL2_SYM(X)                                                             \
+    X(InitSubSystem, int, (Uint32))                                                     \
+    X(NumJoysticks, int, (void))                                                        \
+    X(IsGameController, SDL_bool, (int))                                                \
+    X(GameControllerOpen, SDL_GameController*, (int))                                   \
+    X(GameControllerClose, void, (SDL_GameController*))                                 \
+    X(GameControllerGetAttached, SDL_bool, (SDL_GameController*))                       \
+    X(GameControllerGetAxis, Sint16, (SDL_GameController*, SDL_GameControllerAxis))     \
+    X(GameControllerGetButton, Uint8, (SDL_GameController*, SDL_GameControllerButton))  \
     X(Init, int, (Uint32))                                                              \
     X(Quit, void, (void))                                                               \
     X(Delay, void, (Uint32))                                                            \

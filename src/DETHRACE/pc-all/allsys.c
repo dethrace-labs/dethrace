@@ -84,6 +84,12 @@ char gFatal_error_string[512];
 // GLOBAL: CARM95 0x0051D5B8
 int gExit_code;
 
+// unknown names
+int gJoy1X_enabled = 1;
+int gJoy1Y_enabled = 1;
+int gJoy2X_enabled = 1;
+int gJoy2Y_enabled = 1;
+
 br_diaghandler gBr_diaghandler;
 
 // forward declare for `PDInitialiseSystem`
@@ -942,87 +948,79 @@ tU32 ReadJoystickAxis(int pBit) {
 // IDA: void __cdecl PDReadJoySticks()
 // FUNCTION: CARM95 0x004a8152
 void PDReadJoySticks(void) {
-    tU32 temp1x;
-    tU32 temp1y;
-    tU32 temp2x;
-    tU32 temp2y;
-    NOT_IMPLEMENTED();
+    Harness_ReadJoysticks();
 }
 
 // IDA: tS32 __cdecl PDGetJoy1X()
 // FUNCTION: CARM95 0x004a81b5
 tS32 PDGetJoy1X(void) {
-    tS32 joy;
-    NOT_IMPLEMENTED();
+    return Harness_GetJoystickAxis(0, 0);
 }
 
 // IDA: tS32 __cdecl PDGetJoy1Y()
 // FUNCTION: CARM95 0x004a81e1
 tS32 PDGetJoy1Y(void) {
-    tS32 joy;
-    NOT_IMPLEMENTED();
+    return Harness_GetJoystickAxis(0, 1);
 }
 
 // IDA: tS32 __cdecl PDGetJoy2X()
 // FUNCTION: CARM95 0x004a820d
 tS32 PDGetJoy2X(void) {
-    tS32 joy;
-    NOT_IMPLEMENTED();
+    return Harness_GetJoystickAxis(1, 0);
 }
 
 // IDA: tS32 __cdecl PDGetJoy2Y()
 // FUNCTION: CARM95 0x004a8239
 tS32 PDGetJoy2Y(void) {
-    tS32 joy;
-    NOT_IMPLEMENTED();
+    return Harness_GetJoystickAxis(1, 1);
 }
 
 // IDA: int __cdecl PDGetJoy1Button1()
 // FUNCTION: CARM95 0x004a8265
 int PDGetJoy1Button1(void) {
-    NOT_IMPLEMENTED();
+    return Harness_GetJoystickButton(0, 0);
 }
 
 // IDA: int __cdecl PDGetJoy1Button2()
 // FUNCTION: CARM95 0x004a8291
 int PDGetJoy1Button2(void) {
-    NOT_IMPLEMENTED();
+    return Harness_GetJoystickButton(0, 1);
 }
 
 // IDA: int __cdecl PDGetJoy1Button3()
 // FUNCTION: CARM95 0x004a82bd
 int PDGetJoy1Button3(void) {
-    NOT_IMPLEMENTED();
+    return Harness_GetJoystickButton(0, 2);
 }
 
 // IDA: int __cdecl PDGetJoy1Button4()
 // FUNCTION: CARM95 0x004a82e9
 int PDGetJoy1Button4(void) {
-    NOT_IMPLEMENTED();
+    return Harness_GetJoystickButton(0, 3);
 }
 
 // IDA: int __cdecl PDGetJoy2Button1()
 // FUNCTION: CARM95 0x004a8315
 int PDGetJoy2Button1(void) {
-    NOT_IMPLEMENTED();
+    return Harness_GetJoystickButton(1, 0);
 }
 
 // IDA: int __cdecl PDGetJoy2Button2()
 // FUNCTION: CARM95 0x004a8341
 int PDGetJoy2Button2(void) {
-    NOT_IMPLEMENTED();
+    return Harness_GetJoystickButton(1, 1);
 }
 
 // IDA: int __cdecl PDGetJoy2Button3()
 // FUNCTION: CARM95 0x004a836d
 int PDGetJoy2Button3(void) {
-    NOT_IMPLEMENTED();
+    return Harness_GetJoystickButton(1, 2);
 }
 
 // IDA: int __cdecl PDGetJoy2Button4()
 // FUNCTION: CARM95 0x004a8399
 int PDGetJoy2Button4(void) {
-    NOT_IMPLEMENTED();
+    return Harness_GetJoystickButton(1, 3);
 }
 
 // IDA: int __usercall PDFileUnlock@<EAX>(char *pThe_path@<EAX>)
