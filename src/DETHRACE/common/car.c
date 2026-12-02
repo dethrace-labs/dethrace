@@ -1763,14 +1763,14 @@ void ControlCar4(tCar_spec* c, br_scalar dt) {
             c->turn_speed = 0.f;
         }
         if (c->velocity_car_space.v[2] > 0.f) {
-            c->turn_speed += dt * 0.01f / (PHYSICS_STEP_TIME / 1000.0f) / 2.f * 2.f;
-        } else if ((c->curvature >= 0.f && c->omega.v[1] >= -.001f) || c->turn_speed != 0.f) {
-            c->turn_speed += dt / (PHYSICS_STEP_TIME / 1000.0f) * (0.05f / (BrVector3Length(&c->v) + 5.f)) / 2.f * .5f;
-        } else {
-            c->turn_speed = dt / (PHYSICS_STEP_TIME / 1000.0f) * (.05f / (BrVector3Length(&c->v) + 5.f)) * 4.f / 2.f * .5f;
-            if (c->omega.v[1] < -.01f) {
-                c->turn_speed -= dt * .01f / (PHYSICS_STEP_TIME / 1000.f) / 2.f * c->omega.v[1] * 2.f;
+            c->turn_speed += dt * 0.01 / (PHYSICS_STEP_TIME / 1000.0) / 2.0 * 2.0;
+        } else if ((c->curvature < 0.f || c->omega.v[1] < -.001) && c->turn_speed == 0.f) {
+            c->turn_speed = dt / (PHYSICS_STEP_TIME / 1000.0f) * (.05f / (BrVector3Length(&c->v) + 5.f)) * 4.f / 2.f * .5;
+            if (c->omega.v[1] < -.01) {
+                c->turn_speed -= dt * .01 / (PHYSICS_STEP_TIME / 1000.0) / 2.0 * c->omega.v[1] * 2.0;
             }
+        } else {
+            c->turn_speed += dt / (PHYSICS_STEP_TIME / 1000.0f) * (0.05f / (BrVector3Length(&c->v) + 5.f)) / 2.f * .5;
         }
     }
     if (c->keys.right) {
@@ -1778,20 +1778,20 @@ void ControlCar4(tCar_spec* c, br_scalar dt) {
             c->turn_speed = 0.f;
         }
         if (c->velocity_car_space.v[2] > 0.f) {
-            c->turn_speed -= dt * .01f / (PHYSICS_STEP_TIME / 1000.0f) / 2.f * 2.f;
-        } else if ((c->curvature <= 0.f && c->omega.v[1] <= .001f) || c->turn_speed != 0.f) {
-            c->turn_speed -= dt / (PHYSICS_STEP_TIME / 1000.0f) * (.05f / (BrVector3Length(&c->v) + 5.f)) / 2.f * .5f;
-        } else {
-            c->turn_speed = dt / (PHYSICS_STEP_TIME / 1000.0f) * (.05f / (BrVector3Length(&c->v) + 5.f)) * -4.f / 2.f * .5f;
-            if (c->omega.v[1] < -.01f) {
-                c->turn_speed -= dt * .01f / (PHYSICS_STEP_TIME / 1000.f) / 2.f * c->omega.v[1] * 2.f;
+            c->turn_speed -= dt * .01 / (PHYSICS_STEP_TIME / 1000.0) / 2.0 * 2.0;
+        } else if ((c->curvature > 0.f || c->omega.v[1] > .001) && c->turn_speed == 0.f) {
+            c->turn_speed = dt / (PHYSICS_STEP_TIME / 1000.0f) * (.05f / (BrVector3Length(&c->v) + 5.f)) * -4.f / 2.f * .5;
+            if (c->omega.v[1] < -.01) {
+                c->turn_speed -= dt * .01 / (PHYSICS_STEP_TIME / 1000.0) / 2.0 * c->omega.v[1] * 2.0;
             }
+        } else {
+            c->turn_speed -= dt / (PHYSICS_STEP_TIME / 1000.0f) * (.05f / (BrVector3Length(&c->v) + 5.f)) / 2.f * .5;
         }
     }
     if (!c->keys.left && !c->keys.right) {
         c->turn_speed = 0.f;
-    } else if (fabs(c->turn_speed) < fabs(dt * 2.f * c->curvature) && c->curvature * c->turn_speed < 0.f) {
-        c->turn_speed = -(dt * 2.f * c->curvature);
+    } else if (fabs(c->turn_speed) < fabs(c->curvature * (dt * 2.f)) && c->curvature * c->turn_speed < 0.f) {
+        c->turn_speed = -(c->curvature * (dt * 2.f));
     }
     c->curvature += c->turn_speed;
     if (c->joystick.left > 0) {
@@ -1799,7 +1799,7 @@ void ControlCar4(tCar_spec* c, br_scalar dt) {
         c->curvature = ts * c->maxcurve;
     } else if (c->joystick.right >= 0) {
         ts = (float)c->joystick.right * (float)c->joystick.right / 4294967296.f;
-        c->curvature = c->maxcurve * -ts;
+        c->curvature = c->maxcurve * (double)-ts;
     }
     if (c->curvature > c->maxcurve) {
         c->curvature = c->maxcurve;
