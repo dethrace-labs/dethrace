@@ -4356,7 +4356,7 @@ void SetAmbientPratCam(tCar_spec* pCar) {
         ChangeAmbientPratcam(kPratcam_spinning_medium);
     } else if (pCar->car_master_actor->t.t.mat.m[1][1] < 0.1f) {
         ChangeAmbientPratcam(kPratcam_upside_down);
-    } else if (abs_vcs_y > abs_vcs_z && abs_vcs_y > abs_vcs_x && vcs_y < -.004f) {
+    } else if (abs_vcs_y * 1.f > abs_vcs_z && abs_vcs_y > abs_vcs_x && vcs_y < -.004f) {
         ChangeAmbientPratcam(kPratcam_falling);
     } else if (the_time - last_time_on_ground > 500) {
         ChangeAmbientPratcam(kPratcam_flying);
