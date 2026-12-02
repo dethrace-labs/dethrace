@@ -756,23 +756,12 @@ void GetFacesInBox(tCollision_info* c) {
     if (c->box_face_ref == gFace_num__car || (c->box_face_ref == gFace_num__car - 1 && c->box_face_start > gFace_count)) {
         BrMatrix34Mul(&mat5, &mat, &c->last_box_inv_mat);
         GetNewBoundingBox(&new_in_old, &bnds.original_bounds, &mat5);
-<<<<<<< HEAD
 
         if (c->last_box.max.v[0] > new_in_old.max.v[0] && c->last_box.max.v[1] > new_in_old.max.v[1] && c->last_box.max.v[2] > new_in_old.max.v[2] && c->last_box.min.v[0] < new_in_old.min.v[0] && c->last_box.min.v[1] < new_in_old.min.v[1] && c->last_box.min.v[2] < new_in_old.min.v[2]) {
             return;
         }
     }
 
-condition_met:
-
-=======
-
-        if (c->last_box.max.v[0] > new_in_old.max.v[0] && c->last_box.max.v[1] > new_in_old.max.v[1] && c->last_box.max.v[2] > new_in_old.max.v[2] && c->last_box.min.v[0] < new_in_old.min.v[0] && c->last_box.min.v[1] < new_in_old.min.v[1] && c->last_box.min.v[2] < new_in_old.min.v[2]) {
-            return;
-        }
-    }
-
->>>>>>> main
     BrMatrix34Mul(&mat5, &mat4, &mat4);
     BrMatrix34Mul(&mat6, &mat5, &mat4);
     BrMatrix34LPInverse(&mat5, &mat6);
@@ -799,15 +788,10 @@ condition_met:
     if (c->driver == eDriver_local_human
         && c->water_d != 10000.f
         && gDouble_pling_water
-        && (c->bounds_world_space.max.v[1] * c->water_normal.v[1]
-<<<<<<< HEAD
-                   + c->bounds_world_space.max.v[2] * c->water_normal.v[2])
-                + (c->water_normal.v[0] + 0.0f) * c->bounds_world_space.max.v[0] - c->water_d <= 0.f) {
-=======
-               + c->bounds_world_space.max.v[2] * c->water_normal.v[2])
+        && ((c->bounds_world_space.max.v[2] + 0.0f) * c->water_normal.v[2]
+               + c->water_normal.v[1] * c->bounds_world_space.max.v[1])
                 + (c->water_normal.v[0] + 0.0f) * c->bounds_world_space.max.v[0] - c->water_d
             <= 0.f) {
->>>>>>> main
         gInTheSea = 1;
         FreezeCamera();
     }
@@ -817,19 +801,11 @@ condition_met:
             BrVector3Negate(&c->water_normal, &c->water_normal);
         }
         c->water_d = gPling_face->v[0].v[2] * c->water_normal.v[2]
-            + gPling_face->v[0].v[1] * c->water_normal.v[1]
+            + (gPling_face->v[0].v[1] + 0.0f) * c->water_normal.v[1]
             + gPling_face->v[0].v[0] * c->water_normal.v[0];
         if (c->driver == eDriver_local_human) {
             if (gPling_face->material->identifier[1] == '!') {
                 if ((c->water_normal.v[2] * c->bounds_world_space.min.v[2]
-<<<<<<< HEAD
-                            + c->bounds_world_space.min.v[1] * c->water_normal.v[1])
-                        + (c->water_normal.v[0] + 0.0f) * c->bounds_world_space.min.v[0] - c->water_d < 0.0f) {
-                    GetNewBoundingBox(&current_bounds, &c->bounds[1], &c->car_master_actor->t.t.mat);
-                    if ((c->water_normal.v[2] * current_bounds.min.v[2]
-                            + c->water_normal.v[1] * current_bounds.min.v[1]
-                            + c->water_normal.v[0] * current_bounds.min.v[0]) / WORLD_SCALE_D - c->water_d < 0.0) {
-=======
                         + c->bounds_world_space.min.v[1] * c->water_normal.v[1])
                         + (c->water_normal.v[0] + 0.0f) * c->bounds_world_space.min.v[0] - c->water_d
                     < 0.0f) {
@@ -840,7 +816,6 @@ condition_met:
                                 / WORLD_SCALE_D
                             - c->water_d
                         < 0.0) {
->>>>>>> main
                         gInTheSea = 1;
                         FreezeCamera();
                     }
