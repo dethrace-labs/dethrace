@@ -2063,7 +2063,7 @@ void SteeringSelfCentre(tCar_spec* c, br_scalar dt, br_vector3* n) {
             return;
         }
     }
-    ts = -((c->omega.v[1] * n->v[1] + c->omega.v[2] * n->v[2] + c->omega.v[0] * n->v[0]) * (dt / (c->wpos[0].v[2] - c->wpos[2].v[2])));
+    ts = -((DR_FF(c->omega.v[2] * n->v[2]) + c->omega.v[1] * n->v[1] + c->omega.v[0] * n->v[0]) * (dt / (c->wpos[0].v[2] - c->wpos[2].v[2])));
     ts2 = -(c->curvature * dt);
     if (fabs(ts) < fabs(ts2) || (ts2 * ts < 0.0f)) {
         ts = ts2;
