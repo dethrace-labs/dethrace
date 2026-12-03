@@ -6997,17 +6997,17 @@ int DoCollide(tCollision_info* car1, tCollision_info* car2, br_vector3* r, br_ve
                 BrVector3Cross(&a, &tau1[j], &r[2 * i]);
                 BrVector3InvScale(&norm, &n[2 * j], car1->M);
                 BrVector3Accumulate(&a, &norm);
-                M.m[i][j] = BrVector3Dot(&n[2 * i], &a);
+                M.m[DR_FF(i)][j] = BrVector3Dot(&n[2 * i], &a);
             } else {
-                M.m[i][j] = 0.0f;
+                M.m[DR_FF(i)][j] = 0.0f;
             }
             if (move_car2) {
                 BrVector3Cross(&a, &tau2[j], &r[2 * i + 1]);
                 BrVector3InvScale(&norm, &n[2 * j + 1], car2->M);
                 BrVector3Accumulate(&a, &norm);
-                M.m[i][j] += BrVector3Dot(&n[2 * i + 1], &a);
+                M.m[DR_FF(i)][j] += BrVector3Dot(&n[2 * i + 1], &a);
             }
-            M.m[i][j] *= factor;
+            M.m[DR_FF(i)][j] *= factor;
         }
     }
     switch (k) {
@@ -7412,7 +7412,7 @@ int TestForCarInSensiblePlace(tCar_spec* car) {
         BrVector3Scale((br_vector3*)mat1->m[3], (br_vector3*)mat1->m[3], WORLD_SCALE);
     }
     GetFacesInBox(car_info);
-    BrMatrix34ApplyP(&car_info->pos, &car_info->cmpos, mat1);
+    BrMatrix34ApplyP(&car_info->pos, &car_info->cmpos, &car_info->car_master_actor->t.t.mat);
     BrVector3InvScale(&car_info->pos, &car_info->pos, WORLD_SCALE);
     k = CollCheck(car_info, -2.f);
     if (!k) {
@@ -7425,7 +7425,7 @@ int TestForCarInSensiblePlace(tCar_spec* car) {
                 mat2 = &c2->car_master_actor->t.t.mat;
                 BrVector3Scale((br_vector3*)mat2->m[3], (br_vector3*)mat2->m[3], WORLD_SCALE);
                 BrVector3Sub(&sep, (br_vector3*)mat1->m[3], (br_vector3*)mat2->m[3]);
-                if (BrVector3LengthSquared(&sep) <= 100.0) {
+                if (BrVector3LengthSquared(&sep) <= 100.0f) {
                     k += TestOldMats(car_info, c2, 0);
                     k += TestOldMats(c2, car_info, 0);
                 }
@@ -7433,7 +7433,7 @@ int TestForCarInSensiblePlace(tCar_spec* car) {
                     BrMatrix34ApplyP(&tv, &car_info->cmpos, mat1);
                     BrMatrix34ApplyP(&tv2, &c2->cmpos, mat2);
                     BrVector3Sub(&tv, &tv2, &tv);
-                    BrMatrix34TApplyV(&car_info->old_point, &tv, mat1);
+                    BrMatrix34TApplyV(&car_info->old_point, &tv, &car_info->car_master_actor->t.t.mat);
                     BrVector3Normalise(&car_info->old_norm, &car_info->old_point);
                     BrVector3Negate(&car_info->old_norm, &car_info->old_norm);
                 }
@@ -7449,9 +7449,8 @@ int TestForCarInSensiblePlace(tCar_spec* car) {
     }
     if (k != 0) {
         return 0;
-    } else {
-        return -1;
     }
+    return -1;
 }
 
 // IDA: int __usercall TestOldMats@<EAX>(tCollision_info *c1@<EAX>, tCollision_info *c2@<EDX>, int newmats@<EBX>)
