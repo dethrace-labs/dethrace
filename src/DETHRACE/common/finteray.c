@@ -80,13 +80,13 @@ int PickBoundsTestRay__finteray(br_bounds* b, br_vector3* rp, br_vector3* rd, br
             t = (rp->v[i] - b->max.v[i]) * s;
             if (t > BR_SCALAR_MAX) {
                 t_near = BR_SCALAR_MAX;
-            } else if (t > t_near) {
+            } else if (DR_FF(t_near) < t) {
                 t_near = t;
             }
             t = (rp->v[i] - b->min.v[i]) * s;
             if (t < BR_SCALAR_MIN) {
                 t_far = BR_SCALAR_MIN;
-            } else if (t < t_far) {
+            } else if (DR_FF(t_far) > t) {
                 t_far = t;
             }
         } else if (rd->v[i] > 2 * BR_SCALAR_EPSILON) {
@@ -94,13 +94,13 @@ int PickBoundsTestRay__finteray(br_bounds* b, br_vector3* rp, br_vector3* rd, br
             t = (rp->v[i] - b->max.v[i]) * s;
             if (t < BR_SCALAR_MIN) {
                 t_far = BR_SCALAR_MIN;
-            } else if (t < t_far) {
+            } else if (DR_FF(t_far) > t) {
                 t_far = t;
             }
             t = (rp->v[i] - b->min.v[i]) * s;
             if (t > BR_SCALAR_MAX) {
                 t_near = BR_SCALAR_MAX;
-            } else if (t > t_near) {
+            } else if (DR_FF(t_near) < t) {
                 t_near = t;
             }
         } else if (rp->v[i] > b->max.v[i] || rp->v[i] < b->min.v[i]) {
