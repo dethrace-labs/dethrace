@@ -195,7 +195,7 @@ void CrushModelPoint(tCar_spec* pCar, int pModel_index, br_model* pModel, int pC
         return;
     }
     target_point = &pModel->vertices[the_crush_point->vertex_index].p;
-    old_vector = *target_point;
+    BrVector3Copy(&old_vector, target_point);
     for (j = 0; j < 3; j++) {
         pEnergy_vector->v[j] = SRandomPosNeg(DR_FF(working_wibble) * total_energy) + pEnergy_vector->v[j];
         random_range = (the_crush_point->limits_pos.v[j] - the_crush_point->limits_neg.v[j]) * working_limit_deviant;
@@ -239,7 +239,7 @@ void CrushModelPoint(tCar_spec* pCar, int pModel_index, br_model* pModel, int pC
             return;
         }
         target_point = &pModel->vertices[neighbour_index].p;
-        old_vector = *target_point;
+        BrVector3Copy(&old_vector, target_point);
         for (k = 0; k < 3; k++) {
             target_point->v[k] += (1.0 - (unsigned int)the_neighbour->factor / 256.0) * movement.v[k];
 
