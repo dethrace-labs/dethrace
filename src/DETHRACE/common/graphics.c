@@ -1149,30 +1149,28 @@ void CalculateConcussion(tU32 pThe_time) {
     float mod_angle;
     float cosine_over_angle;
 
-    if (!gConcussion.concussed) {
-        return;
-    }
-    time_difference = pThe_time - gConcussion.time_started;
-    if (pThe_time - gConcussion.time_started > 2000) {
-        gConcussion.concussed = 0;
-    } else {
-        for (i = 0; i < 3; ++i) {
-            for (j = 0; j < 3; ++j) {
-                the_amplitude = gConcussion.amplitudes.m[i][j];
-                if (the_amplitude != 0.0) {
-                    mod_angle = fmod(time_difference / gConcussion.periods.m[i][j], TAU);
-                    if (mod_angle > DR_3PI_OVER_2) {
-                        cosine_over_angle = gCosine_array[(unsigned int)((TAU - mod_angle) / DR_PI * 128.f)];
-                    } else if (mod_angle > DR_PI) {
-                        cosine_over_angle = -gCosine_array[(unsigned int)((mod_angle - DR_PI) / DR_PI * 128.f)];
-                    } else if (mod_angle > DR_PI_OVER_2) {
-                        cosine_over_angle = -gCosine_array[(unsigned int)((DR_PI - mod_angle) / DR_PI * 128.f)];
-                    } else {
-                        cosine_over_angle = gCosine_array[(unsigned int)(mod_angle / DR_PI * 128.f)];
+    if (gConcussion.concussed) {
+        time_difference = pThe_time - gConcussion.time_started;
+        if (time_difference > 2000) {
+            gConcussion.concussed = 0;
+        } else {
+            for (i = 0; i < 3; ++i) {
+                for (j = 0; j < 3; ++j) {
+                    the_amplitude = gConcussion.amplitudes.m[i][j];
+                    if (the_amplitude != 0.0f) {
+                        angle = time_difference / gConcussion.periods.m[i][j];
+                        mod_angle = fmod(angle, TAU);
+                        cosine_over_angle = (mod_angle > DR_3PI_OVER_2
+                                                 ? gCosine_array[(unsigned int)((TAU - mod_angle) / DR_PI * 128.f)]
+                                                 : (float)(mod_angle > DR_PI
+                                                       ? -gCosine_array[(unsigned int)((mod_angle - DR_PI) / DR_PI * 128.f)]
+                                                       : (float)(mod_angle > 1.5707963267948966
+                                                             ? -gCosine_array[(unsigned int)((DR_PI - mod_angle) / DR_PI * 128.f)]
+                                                             : gCosine_array[(unsigned int)(mod_angle / DR_PI * 128.f)])))
+                                            / ((double)time_difference * 0.02 + 1.0f);
+                        gCamera->t.t.mat.m[i][j] = cosine_over_angle * the_amplitude + gCamera->t.t.mat.m[i][j];
+                        gRearview_camera->t.t.mat.m[i][j] = cosine_over_angle * the_amplitude + gRearview_camera->t.t.mat.m[i][j];
                     }
-                    angle = cosine_over_angle / ((double)time_difference * 0.02f + 1.0f);
-                    gCamera->t.t.mat.m[i][j] = angle * the_amplitude + gCamera->t.t.mat.m[i][j];
-                    gRearview_camera->t.t.mat.m[i][j] = angle * the_amplitude + gRearview_camera->t.t.mat.m[i][j];
                 }
             }
         }
