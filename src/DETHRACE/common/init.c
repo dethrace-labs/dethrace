@@ -570,17 +570,13 @@ void Init2DStuff(void) {
 // FUNCTION: CARM95 0x004bba54
 void InitialiseApplication(int pArgc, char** pArgv) {
 
-    if (harness_game_config.gore_check) {
-        gProgram_state.sausage_eater_mode = gSausage_override ? 1 : (PDGetGorePassword() ? 0 : 1);
-        PDDisplayGoreworthiness(!gProgram_state.sausage_eater_mode);
-    } else {
-        gProgram_state.sausage_eater_mode = gSausage_override;
-    }
+    gProgram_state.sausage_eater_mode = gSausage_override;
 
     MAMSInitMem();
-    PrintMemoryDump(gSausage_override, *pArgv);
     if (gAustere_override || PDDoWeLeadAnAustereExistance() != 0) {
         gAusterity_mode = 1;
+    } else {
+        gAusterity_mode = 0;
     }
 
     srand(time(NULL));
@@ -597,6 +593,7 @@ void InitialiseApplication(int pArgc, char** pArgv) {
         FatalError(kFatalError_UnsupportedScreenDepth);
     }
     CalcGrafDataIndex();
+    PDSaveOriginalPalette();
     PDInitScreen();
     InitializeBRenderEnvironment();
     InitDRFonts();
@@ -654,9 +651,7 @@ void InitialiseApplication(int pArgc, char** pArgv) {
     InitialiseStorageSpace(&gPedestrians_storage_space, 500, 10, 0, 0);
     InitialiseStorageSpace(&gTrack_storage_space, 400, 50, 400, 1000);
     InitOilSpills();
-    if (gAustere_time) {
-        while (PDGetTotalTime() - gAustere_time < 2000) {
-        }
+    while (gAustere_time && PDGetTotalTime() - gAustere_time < 2000) {
     }
     ClearEntireScreen();
     InitSkids();
