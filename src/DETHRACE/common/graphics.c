@@ -1862,32 +1862,30 @@ int ConditionallyFillWithSky(br_pixelmap* pPixelmap) {
 
     if (gProgram_state.current_depth_effect.sky_texture != NULL && (gLast_camera_special_volume == NULL || gLast_camera_special_volume->sky_col < 0)) {
         return 0;
-    }
-
-    if (gProgram_state.current_depth_effect.type == eDepth_effect_fog || gSwap_depth_effect_type == eDepth_effect_fog) {
-        bgnd_col = 255;
-    } else if (gProgram_state.current_depth_effect.type && gSwap_depth_effect_type) {
-        if (gLast_camera_special_volume && gLast_camera_special_volume->sky_col >= 0) {
+    } else {
+        if (gProgram_state.current_depth_effect.type == eDepth_effect_fog || gSwap_depth_effect_type == eDepth_effect_fog) {
+            bgnd_col = 255;
+        } else if (!gProgram_state.current_depth_effect.type || !gSwap_depth_effect_type) {
+            bgnd_col = 0;
+        } else if (gLast_camera_special_volume && gLast_camera_special_volume->sky_col >= 0) {
             bgnd_col = gLast_camera_special_volume->sky_col;
         } else {
             bgnd_col = 0;
         }
-    } else {
-        bgnd_col = 0;
-    }
 #ifdef DETHRACE_3DFX_PATCH
     if (pPixelmap->type == BR_PMT_RGB_565) {
         bgnd_col = PaletteEntry16Bit(gRender_palette, bgnd_col);
         bgnd_col = (bgnd_col << 16) | bgnd_col;
     }
 #endif
-    BrPixelmapFill(pPixelmap, bgnd_col);
+        BrPixelmapFill(pPixelmap, bgnd_col);
 
 #ifdef DETHRACE_3DFX_PATCH
     // Added by dethrace to ensure the pixel writes are flushed before 3d geometry
     BrPixelmapFlush(pPixelmap);
 #endif
-    return 1;
+        return 1;
+    }
 }
 
 // IDA: void __usercall RenderAFrame(int pDepth_mask_on@<EAX>)
