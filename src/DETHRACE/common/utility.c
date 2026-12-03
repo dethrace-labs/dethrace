@@ -1919,7 +1919,12 @@ int PDCheckDriveExists(char* pThe_path) {
 // FUNCTION: CARM95 0x004c3e79
 int OpacityInPrims(br_token_value* pPrims) {
 
+#if defined(_MSC_VER) && _MSC_VER == 1020
+    // Retail BRender used 0xbe for BRT_OPACITY_X.
+    for (; pPrims->t != 0 && pPrims->t != 0xbe; pPrims++) {
+#else
     for (; pPrims->t != 0 && pPrims->t != BRT_OPACITY_X; pPrims++) {
+#endif
     }
     return pPrims->t != 0;
 }
