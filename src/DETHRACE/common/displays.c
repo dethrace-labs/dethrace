@@ -1173,7 +1173,7 @@ void DoInstruments(tU32 pThe_time) {
                     gProgram_state.current_car.tacho_image[gProgram_state.cockpit_on]->height);
             }
         } else {
-            if (gCar_to_view->revs > gCar_to_view->red_line) {
+            if (DR_FF(gCar_to_view->revs) > gCar_to_view->red_line) {
                 the_angle = DEG_TO_RAD((double)gProgram_state.current_car.tacho_end_angle[gProgram_state.cockpit_on]);
             } else {
                 the_angle = DEG_TO_RAD((double)(gProgram_state.current_car.tacho_end_angle[gProgram_state.cockpit_on] - gProgram_state.current_car.tacho_start_angle[gProgram_state.cockpit_on]) * gCar_to_view->revs / (double)gCar_to_view->red_line + (double)gProgram_state.current_car.tacho_start_angle[gProgram_state.cockpit_on]);
