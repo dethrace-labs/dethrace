@@ -1430,14 +1430,13 @@ void DoControlOptions(void) {
         0, NULL
     };
     int result;
-    int swap_font_1;
-    int swap_font_2;
-    int swap_font_3;
-    int second_time_around;
+    int swap_font_1 = 0;
+    int swap_font_2 = 0;
+    int swap_font_3 = 0;
+    int second_time_around = 0;
     int orig_key_map_index;
 
     orig_key_map_index = gKey_map_index;
-    second_time_around = 0;
     gThe_interface_spec__options = &interface_spec;
     SaveOrigKeyMapping();
     LoadKeyNames();
@@ -1447,18 +1446,21 @@ void DoControlOptions(void) {
     LoadFont(kFont_GRYLIT);
     gPending_entry = -1;
     gKey_count = 18;
-    gCurrent_key = 8;
-    while ((result = DoInterfaceScreen(&interface_spec, second_time_around, 0)) < 0) {
-        FadePaletteDown();
-        CalibrateJoysticks();
-        FadePaletteDown();
-        second_time_around = 1;
-    }
-    if (result == 0) {
-        SaveKeyMapping();
-    } else {
-        gKey_map_index = orig_key_map_index;
+    gCurrent_key = (gKey_count + 1) / 2 - 1;
+    do {
+        result = DoInterfaceScreen(&interface_spec, second_time_around != 0, 0);
+        if (result < 0) {
+            FadePaletteDown();
+            CalibrateJoysticks();
+            FadePaletteDown();
+            second_time_around = 1;
+        }
+    } while (result < 0);
+    if (result != 0) {
         memcpy(gKey_mapping, gOrig_key_mapping, sizeof(gKey_mapping));
+        gKey_map_index = orig_key_map_index;
+    } else {
+        SaveKeyMapping();
     }
     DisposeFont(9);
     DisposeFont(11);
