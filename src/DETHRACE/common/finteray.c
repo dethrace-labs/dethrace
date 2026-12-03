@@ -1322,7 +1322,7 @@ void SetFacesGroup(int pFace) {
             continue;
         }
         for (i = 0; i < 3; i++) {
-            v = gSelected_model->faces[pFace].vertices[i];
+            v = gSelected_model[0].faces[pFace].vertices[DR_FF(i)];
             if (CompVert(gSelected_model->faces[f].vertices[0], v)
                 || CompVert(gSelected_model->faces[f].vertices[1], v)
                 || CompVert(gSelected_model->faces[f].vertices[2], v)) {
