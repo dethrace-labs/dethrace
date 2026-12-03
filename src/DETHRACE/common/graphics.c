@@ -1187,8 +1187,8 @@ void SufferFromConcussion(float pSeriousness) {
 
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
-            gConcussion.amplitudes.m[i][j] = FRandomPosNeg(pSeriousness);
-            gConcussion.periods.m[i][j] = FRandomBetween(20.f, 100.f);
+            gConcussion.amplitudes.m[i][j + 0] = FRandomPosNeg(pSeriousness);
+            gConcussion.periods.m[i][j + 0] = FRandomBetween(20.f, 100.f);
         }
     }
     gConcussion.concussed = 1;
