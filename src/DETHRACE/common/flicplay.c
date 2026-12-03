@@ -1635,11 +1635,11 @@ int LoadFlic(int pIndex) {
                 if (AllocationErrorsAreFatal()) {
                     FatalError(kFatalError_AllocateFlicFile_S, gMain_flic_list[pIndex].file_name);
                 } else {
-                }
 #ifdef DETHRACE_FIX_BUGS
                 fclose(f);
 #endif
-                return 0;
+                    return 0;
+                }
             }
 
             fread(gMain_flic_list[pIndex].data_ptr, 1, gMain_flic_list[pIndex].the_size, f);
