@@ -310,9 +310,7 @@ void LollipopizeActor4(br_actor* pActor, br_matrix34* pRef_to_world, br_actor* p
     pActor->t.t.mat.m[1][0] = 0.0;
     pActor->t.t.mat.m[1][1] = 1.0;
     pActor->t.t.mat.m[1][2] = 0.0;
-    pActor->t.t.mat.m[2][0] = pRef_to_world->m[2][0];
-    pActor->t.t.mat.m[2][1] = pRef_to_world->m[2][1];
-    pActor->t.t.mat.m[2][2] = pRef_to_world->m[2][2];
+    BrVector3Copy((br_vector3*)&pActor->t.t.mat.m[2], (br_vector3*)&pRef_to_world->m[2]);
     pActor->t.t.mat.m[0][0] = pActor->t.t.mat.m[2][2] * DR_FF(pActor->t.t.mat.m[1][1])
         - pActor->t.t.mat.m[1][2] * pActor->t.t.mat.m[2][1];
     pActor->t.t.mat.m[0][1] = pActor->t.t.mat.m[1][2] * pActor->t.t.mat.m[2][0]
