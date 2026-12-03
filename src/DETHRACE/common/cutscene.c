@@ -144,7 +144,7 @@ void PlaySmackerFile(char* pSmack_name) {
 void DoOpeningAnimation(void) {
 
     PlaySmackerFile("LOGO.SMK");
-    PlaySmackerFile(harness_game_info.defines.INTRO_SMK_FILE);
+    PlaySmackerFile("MIX_INTR.SMK");
     WaitForNoKeys();
 }
 
