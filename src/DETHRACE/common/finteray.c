@@ -1087,12 +1087,12 @@ void ClipToPlaneLE(br_vector3* p, int* nv, int i, br_scalar limit) {
                 if (k == i) {
                     continue;
                 }
-                p2[j].v[k] = (p[vertex].v[k] - p[last_vertex].v[k])
+                p2[j].v[k + 0] = (p[vertex].v[k] - p[last_vertex].v[k])
                         * (limit - p[last_vertex].v[i])
                         / (p[vertex].v[i] - p[last_vertex].v[i])
                     + p[last_vertex].v[k];
             }
-            p2[j++].v[i] = limit;
+            p2[j++].v[i + 0] = limit;
         }
         if (p[vertex].v[i] <= limit) {
             BrVector3Copy(&p2[j], &p[vertex]);
