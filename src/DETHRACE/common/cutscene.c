@@ -251,7 +251,7 @@ void StartLoadingScreen(void) {
 
     PossibleService();
     if (gProgram_state.sausage_eater_mode) {
-        SplashScreenWith(harness_game_info.defines.GERMAN_LOADSCRN);
+        SplashScreenWith("LOADSCRN.PIX");
     } else {
         SplashScreenWith("LOADSCRN.PIX");
     }
