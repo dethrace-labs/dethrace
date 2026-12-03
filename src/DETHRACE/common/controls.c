@@ -2689,19 +2689,20 @@ void InitAbuseomatic(void) {
         return;
     }
     for (i = 0; i < COUNT_OF(gAbuse_text); i++) {
-        if (fgets(s, COUNT_OF(s) - 1, f) == NULL) {
+        if (fgets(s, COUNT_OF(s) - 1, f) != NULL) {
+            if (strlen(s) > 63) {
+                s[63] = '\0';
+            }
+            len = strlen(s);
+            while (len != 0 && s[len - 1] < ' ') {
+                len--;
+                s[len] = '\0';
+            }
+            gAbuse_text[i] = BrMemAllocate(strlen(s) + 1, kMem_abuse_text);
+            strcpy(gAbuse_text[i], s);
+        } else {
             break;
         }
-        if (strlen(s) > 63) {
-            s[63] = '\0';
-        }
-        len = strlen(s);
-        while (len != 0 && s[len - 1] < ' ') {
-            len--;
-            s[len] = '\0';
-        }
-        gAbuse_text[i] = BrMemAllocate(strlen(s) + 1, kMem_abuse_text);
-        strcpy(gAbuse_text[i], s);
     }
     fclose(f);
 }
