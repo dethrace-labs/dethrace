@@ -698,19 +698,23 @@ void InitGame(int pStart_race) {
     gNo_races_yet = 1;
     NetPlayerStatusChanged(ePlayer_status_loading);
     gProgram_state.current_race_index = pStart_race;
+#ifdef DETHRACE_FIX_BUGS
     if (harness_game_info.mode == eGame_carmageddon_demo || harness_game_info.mode == eGame_splatpack_demo || harness_game_info.mode == eGame_splatpack_xmas_demo) {
         gProgram_state.current_car.power_up_levels[0] = gDemo_armour;
         gProgram_state.current_car.power_up_levels[1] = gDemo_power;
         gProgram_state.current_car.power_up_levels[2] = gDemo_offensive;
     } else {
+#endif
         for (i = 0; i < COUNT_OF(gProgram_state.current_car.power_up_levels); i++) {
             gProgram_state.current_car.power_up_levels[i] = 0;
         }
+#ifdef DETHRACE_FIX_BUGS
     }
+#endif
     for (i = 0; i < gNumber_of_races; i++) {
         gRace_list[i].been_there_done_that = 0;
     }
-    for (i = 0; i < gNumber_of_racers; i++) {
+    for (i = 0; i < DR_FF(gNumber_of_racers); i++) {
         gOpponents[i].dead = 0;
     }
     gProgram_state.rank = gInitial_rank;
@@ -723,9 +727,11 @@ void InitGame(int pStart_race) {
     gWait_for_it = 0;
     SwitchToLoresMode();
 
+#ifdef DETHRACE_FIX_BUGS
     // added by dethrace to support --game-completed arg
     gProgram_state.game_completed = harness_game_config.game_completed;
     // -
+#endif
 }
 
 // IDA: void __cdecl DisposeGameIfNecessary()
