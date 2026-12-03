@@ -18,50 +18,14 @@
 
 extern int gDOSGfx_initialized;
 
-// extern int gExtra_mem;
-// extern int gReplay_override;
 extern tGraf_spec gGraf_specs[2];
-// extern int gASCII_table[128];
-// extern tU32 gKeyboard_bits[8];
-// extern int gASCII_shift_table[128];
-// extern char gNetwork_profile_fname[256];
-extern tS32 gJoystick_min1y;
-extern tS32 gJoystick_min2y;
-extern tS32 gJoystick_min2x;
-extern tS32 gRaw_joystick2y;
-extern tS32 gRaw_joystick2x;
-extern tS32 gRaw_joystick1y;
-extern tS32 gRaw_joystick1x;
-extern tS32 gJoystick_range2y;
-extern tS32 gJoystick_range2x;
-extern tS32 gJoystick_range1y;
-extern tS32 gJoystick_range1x;
-// extern int gNo_voodoo;
-// extern int gSwitched_resolution;
+
 extern br_pixelmap* gReal_back_screen;
-extern tS32 gJoystick_min1x;
-// extern br_pixelmap* gTemp_screen;
-// extern tU32 gUpper_loop_limit;
-// extern int gReal_back_screen_locked;
-// extern void (*gPrev_keyboard_handler)(void);
 
-// #ifdef __DOS__
-// extern tU8 gScan_code[123][2];
-// #else
-// extern tU32 gScan_code[123];
-// #endif
-
-// void KeyboardHandler(void);
-
-// int KeyDown(tU8 pScan_code);
-
-// void KeyTranslation(tU8 pKey_index, tU8 pScan_code_1, tU8 pScan_code_2);
-
-// void KeyBegin(void);
-
-// void KeyEnd(void);
-
-// int KeyDown22(int pKey_index);
+extern int gJoy1X_enabled;
+extern int gJoy1Y_enabled;
+extern int gJoy2X_enabled;
+extern int gJoy2Y_enabled;
 
 void PDSetKeyArray(int* pKeys, int pMark);
 

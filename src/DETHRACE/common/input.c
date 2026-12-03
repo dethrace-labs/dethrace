@@ -86,6 +86,115 @@ void SetJoystickArrays(int* pKeys, int pMark) {
     static tS32 old_joy2X;
     // GLOBAL: CARM95 0x53a23c
     static tS32 old_joy2Y;
+
+    for (i = 107; i < 123; ++i) {
+        pKeys[i] = 0;
+    }
+    PDReadJoySticks();
+    for (i = 0; i < COUNT_OF(gJoy_array); i++) {
+        gJoy_array[i] = -1;
+    }
+    for (i = kJoyKeys_Joy1Button1; i <= kJoyKeys_Joy2Button4; i++) {
+        pKeys[i] = 0;
+    }
+    if (gJoy1X_enabled || gJoy1Y_enabled) {
+        if (PDGetJoy1Button1()) {
+            pKeys[kJoyKeys_Joy1Button1] = pMark;
+        }
+        if (PDGetJoy1Button2()) {
+            pKeys[kJoyKeys_Joy1Button2] = pMark;
+        }
+        if (PDGetJoy1Button3()) {
+            pKeys[kJoyKeys_Joy1Button3] = pMark;
+        }
+        if (PDGetJoy1Button4()) {
+            pKeys[kJoyKeys_Joy1Button4] = pMark;
+        }
+    }
+    if (gJoy2X_enabled || gJoy2Y_enabled) {
+        if (PDGetJoy2Button1()) {
+            pKeys[kJoyKeys_Joy2Button1] = pMark;
+        }
+        if (PDGetJoy2Button2()) {
+            pKeys[kJoyKeys_Joy2Button2] = pMark;
+        }
+        if (PDGetJoy2Button3()) {
+            pKeys[kJoyKeys_Joy2Button3] = pMark;
+        }
+        if (PDGetJoy2Button4()) {
+            pKeys[kJoyKeys_Joy2Button4] = pMark;
+        }
+    }
+    if (gJoy1X_enabled) {
+        joyX = PDGetJoy1X();
+        if (joyX != -1) {
+            if (joyX >= 0x8000) {
+                if (joyX > 49152 && old_joy1X <= 49152) {
+                    pKeys[kJoyKeys_Joy1Right] = pMark;
+                }
+                gJoy_array[kJoyArray_Joy1Right] = 2 * joyX - 0x10000;
+            } else {
+                if (joyX < 0x4000 && old_joy1X >= 0x4000) {
+                    pKeys[kJoyKeys_Joy1Left] = pMark;
+                }
+                gJoy_array[kJoyArray_Joy1Left] = 2 * (0x8000 - joyX);
+            }
+        }
+        old_joy1X = joyX;
+    }
+    if (gJoy1Y_enabled) {
+        joyY = PDGetJoy1Y();
+        if (joyY != -1) {
+            if (joyY >= 0x8000) {
+                if (joyY > 49152 && old_joy1Y <= 49152) {
+                    pKeys[kJoyKeys_Joy1Down] = pMark;
+                }
+                gJoy_array[kJoyArray_Joy1Down] = 2 * joyY - 0x10000;
+            } else {
+                if (joyY < 0x4000 && old_joy1Y >= 0x4000) {
+                    pKeys[kJoyKeys_Joy1Up] = pMark;
+                }
+                gJoy_array[kJoyArray_Joy1Up] = 2 * (0x8000 - joyY);
+            }
+        }
+        old_joy1Y = joyY;
+    }
+    if (gJoy2X_enabled) {
+        joyX = PDGetJoy2X();
+        if (joyX != -1) {
+            if (joyX >= 0x8000) {
+                if (joyX > 49152 && old_joy2X <= 49152) {
+                    pKeys[kJoyKeys_Joy2Right] = pMark;
+                }
+                gJoy_array[kJoyArray_Joy2Right] = 2 * joyX - 0x10000;
+            } else {
+                if (joyX < 0x4000 && old_joy2X >= 0x4000) {
+                    pKeys[kJoyKeys_Joy2Left] = pMark;
+                }
+                gJoy_array[kJoyArray_Joy2Left] = 2 * (0x8000 - joyX);
+            }
+        }
+        old_joy2X = joyX;
+    }
+    if (gJoy2Y_enabled) {
+        joyY = PDGetJoy2Y();
+        if (joyY != -1) {
+            if (joyY >= 0x8000) {
+                if (gJoystick_deadzone + 0x8000 < joyY) {
+                    if (joyY > 49152 && old_joy2Y <= 49152) {
+                        pKeys[kJoyKeys_Joy2Down] = pMark;
+                    }
+                    gJoy_array[kJoyArray_Joy2Down] = 2 * joyY - 0x10000;
+                }
+            } else {
+                if (joyY < 0x4000 && old_joy2Y >= 0x4000) {
+                    pKeys[kJoyKeys_Joy2Up] = pMark;
+                }
+                gJoy_array[kJoyArray_Joy2Up] = 2 * (0x8000 - joyY);
+            }
+        }
+        old_joy2Y = joyY;
+    }
 }
 
 // IDA: void __cdecl PollKeys()
