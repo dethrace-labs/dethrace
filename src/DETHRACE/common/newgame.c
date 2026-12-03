@@ -948,7 +948,7 @@ void NetPlayCheckboxOff(int pIndex) {
 void NetPlayRadioOn2(int pIndex, int pValue) {
 
     RunFlicAt(288,
-        gRadio_bastards__newgame[pIndex].left[pValue],
+        gRadio_bastards__newgame[DR_FF(pIndex)].left[pValue],
         gRadio_bastards__newgame[pIndex].top + 1);
 }
 
