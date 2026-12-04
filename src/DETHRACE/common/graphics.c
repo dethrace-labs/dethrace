@@ -2289,7 +2289,7 @@ void RenderAFrame(int pDepth_mask_on) {
                         &car->car_master_actor->t.t.mat,
                         car_pos,
                         gNet_mode
-                            ? car->shrapnel_material[0]->index_range + car->shrapnel_material[0]->index_base - 1
+                            ? DR_FF(car->shrapnel_material[0]->index_base) + car->shrapnel_material[0]->index_range - 1
                             : (car->knackered ? 0 : gMap_colours[cat]));
                 }
             }
