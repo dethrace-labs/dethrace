@@ -3101,7 +3101,7 @@ int DoMouseCursor(void) {
 #endif
     } while (period <= 20);
     GetMousePosition(&x_coord, &y_coord);
-    mouse_moved = gMouse_last_x_coord != x_coord || gMouse_last_y_coord - y_coord != 0;
+    mouse_moved = gMouse_last_x_coord != x_coord || y_coord != gMouse_last_y_coord;
     button_is_down = EitherMouseButtonDown();
     cursor_offset = button_is_down ? 4 : 0;
     if (gMouse_in_use || mouse_moved) {
