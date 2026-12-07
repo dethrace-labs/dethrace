@@ -865,6 +865,36 @@ enum kEngineNoiseTypes {
     kEngineNoise_Underwater = 2
 };
 
+enum kJoyKeys {
+    kJoyKeys_Joy1Button1 = 107,
+    kJoyKeys_Joy1Button2 = 108,
+    kJoyKeys_Joy1Button3 = 109,
+    kJoyKeys_Joy1Button4 = 110,
+    kJoyKeys_Joy2Button1 = 111,
+    kJoyKeys_Joy2Button2 = 112,
+    kJoyKeys_Joy2Button3 = 113,
+    kJoyKeys_Joy2Button4 = 114,
+    kJoyKeys_Joy1Left = 115,
+    kJoyKeys_Joy1Right = 116,
+    kJoyKeys_Joy1Up = 117,
+    kJoyKeys_Joy1Down = 118,
+    kJoyKeys_Joy2Left = 119,
+    kJoyKeys_Joy2Right = 120,
+    kJoyKeys_Joy2Up = 121,
+    kJoyKeys_Joy2Down = 122,
+};
+
+enum kJoyArray {
+    kJoyArray_Joy1Left = 0,
+    kJoyArray_Joy1Right = 1,
+    kJoyArray_Joy1Up = 2,
+    kJoyArray_Joy1Down = 3,
+    kJoyArray_Joy2Left = 4,
+    kJoyArray_Joy2Right = 5,
+    kJoyArray_Joy2Up = 6,
+    kJoyArray_Joy2Down = 7,
+};
+
 #define FONT_TYPEABLE 0
 #define FONT_ORANGHED 1
 #define FONT_BLUEHEAD 2

@@ -296,6 +296,8 @@ int Harness_Init(int* argc, char* argv[]) {
     // install signal handler
     harness_game_config.install_signalhandler = 1;
 
+    Harness_Gamepad_ResetMappings();
+
     // first load ini file if exists
     Harness_ProcessIniFile();
 
@@ -472,6 +474,12 @@ static int Harness_Ini_Callback(void* user, const char* section, const char* nam
         safe_strcpy(harness_game_config.game_dirs[harness_game_config.game_dirs_count].name, name);
         safe_strcpy(harness_game_config.game_dirs[harness_game_config.game_dirs_count].directory, value);
         harness_game_config.game_dirs_count++;
+    }
+
+    else if (strcmp(section, "Gamepad") == 0) {
+        if (!Harness_Gamepad_Configure(name, value)) {
+            LOG_WARN3("Invalid Gamepad mapping %s = %s", name, value);
+        }
     }
 
     else if (MATCH("General", "CdCheck")) {
