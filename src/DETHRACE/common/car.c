@@ -6452,22 +6452,20 @@ int CollideTwoCarsRepeatedly(tCollision_info* car1, tCollision_info* car2, br_sc
 
     l = 0;
     ModifyCarsMass(car1, car2);
-    while (1) {
-        collide = CollideTwoCars(car1, car2, l);
-        if (!collide) {
-            break;
-        }
+    while ((collide = CollideTwoCars(car1, car2, l)) != 0) {
         if (collide == -1) {
             ResetCarsMass(car1, car2);
             return -1;
         }
-        if (++l >= 5) {
+        ++l;
+        if (l < 5) {
+            RotateCar(car1, dt);
+            TranslateCar(car1, dt);
+            RotateCar(car2, dt);
+            TranslateCar(car2, dt);
+        } else {
             break;
         }
-        RotateCar(car1, dt);
-        TranslateCar(car1, dt);
-        RotateCar(car2, dt);
-        TranslateCar(car2, dt);
     }
     if (l > 0) {
         car1->frame_collision_flag += 256;
