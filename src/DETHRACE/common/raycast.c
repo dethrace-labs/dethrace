@@ -161,7 +161,6 @@ int ActorPick2D(br_actor* ap, br_model* model, br_material* material, dr_pick2d_
     br_scalar t_near;
     br_scalar t_far;
     int r;
-    br_vector3 dir;
 
     r = 0;
     if (ap->model != NULL) {
@@ -180,7 +179,8 @@ int ActorPick2D(br_actor* ap, br_model* model, br_material* material, dr_pick2d_
     m_to_v = gPick_model_to_view__raycast;
 
     BrMatrix34PreTransform(&gPick_model_to_view__raycast, &ap->t);
-    if (ap->type == BR_ACTOR_MODEL) {
+    switch (ap->type) {
+    case BR_ACTOR_MODEL:
         BrMatrix34Inverse(&v_to_m, &gPick_model_to_view__raycast);
         if (PickBoundsTestRay__raycast(
                 &this_model->bounds,
@@ -190,6 +190,8 @@ int ActorPick2D(br_actor* ap, br_model* model, br_material* material, dr_pick2d_
                 BR_SCALAR_MAX,
                 &t_near,
                 &t_far)) {
+            br_vector3 dir;
+
             dir.v[0] = -v_to_m.m[2][0];
             dir.v[1] = -v_to_m.m[2][1];
             dir.v[2] = -v_to_m.m[2][2];
@@ -204,15 +206,22 @@ int ActorPick2D(br_actor* ap, br_model* model, br_material* material, dr_pick2d_
                 t_far,
                 arg);
             if (r) {
-                gPick_model_to_view__raycast = m_to_v;
-                return r;
+                break;
             }
         }
         if (r) {
-            gPick_model_to_view__raycast = m_to_v;
-            return r;
+            break;
         }
-    } else if (ap->type == BR_ACTOR_BOUNDS || ap->type == BR_ACTOR_BOUNDS_CORRECT) {
+    default:
+        for (a = ap->children; a != NULL; a = a->next) {
+            r = ActorPick2D(a, this_model, this_material, callback, arg);
+            if (r) {
+                break;
+            }
+        }
+        break;
+    case BR_ACTOR_BOUNDS:
+    case BR_ACTOR_BOUNDS_CORRECT:
         BrMatrix34Inverse(&v_to_m, &gPick_model_to_view__raycast);
         if (PickBoundsTestRay__raycast(
                 (br_bounds*)ap->type_data,
@@ -229,14 +238,7 @@ int ActorPick2D(br_actor* ap, br_model* model, br_material* material, dr_pick2d_
                 }
             }
         }
-        gPick_model_to_view__raycast = m_to_v;
-        return r;
-    }
-    for (a = ap->children; a != NULL; a = a->next) {
-        r = ActorPick2D(a, this_model, this_material, callback, arg);
-        if (r) {
-            break;
-        }
+        break;
     }
     gPick_model_to_view__raycast = m_to_v;
     return r;
