@@ -429,7 +429,7 @@ int FindHighestPolyCallBack__raycast(br_model* pModel, br_material* pMaterial, b
 
     the_y = pPoint->v[1];
     if (the_y <= gCurrent_y) {
-        if (the_y > gHighest_y_below) {
+        if (DR_FF(the_y) > gHighest_y_below) {
             gHighest_y_below = the_y;
             gBelow_face_index = pF;
             gBelow_model = pModel;
