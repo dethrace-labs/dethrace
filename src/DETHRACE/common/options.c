@@ -1145,17 +1145,18 @@ int KeyAssignRight(int* pCurrent_choice, int* pCurrent_mode) {
         RadioChanged(12, new_index);
         DRS3StartSound(gEffects_outlet, 3000);
         return 1;
-    }
-    if (gCurrent_key >= (gKey_count + 1) / 2) {
-        gCurrent_key -= (gKey_count + 1) / 2;
     } else {
-        gCurrent_key += (gKey_count + 1) / 2;
-        if (gCurrent_key >= gKey_count) {
+        if (gCurrent_key >= (gKey_count + 1) / 2) {
             gCurrent_key -= (gKey_count + 1) / 2;
+        } else {
+            gCurrent_key += (gKey_count + 1) / 2;
+            if (gCurrent_key >= gKey_count) {
+                gCurrent_key -= (gKey_count + 1) / 2;
+            }
         }
+        DRS3StartSound(gEffects_outlet, 3000);
+        return 1;
     }
-    DRS3StartSound(gEffects_outlet, 3000);
-    return 1;
 }
 
 // IDA: int __usercall KeyAssignUp@<EAX>(int *pCurrent_choice@<EAX>, int *pCurrent_mode@<EDX>)
