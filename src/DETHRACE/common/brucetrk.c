@@ -448,9 +448,7 @@ void RenderTrack(br_actor* pWorld, tTrack_spec* pTrack_spec, br_actor* pCamera, 
             min_z = column_z;
             max_z = column_z;
             tan_fov_ish = BR_DIV(BR_SIN(camera->field_of_view / 2), BR_COS(camera->field_of_view / 2));
-            edge_after.v[0] = BR_MUL(camera->aspect, tan_fov_ish);
-            edge_after.v[1] = tan_fov_ish;
-            edge_after.v[2] = -1.0;
+            BrVector3Set(&edge_after, BR_MUL(camera->aspect, tan_fov_ish), tan_fov_ish, -1.0);
             edge_before.v[0] = edge_after.v[0] * (camera->yon_z * gYon_factor);
             edge_before.v[1] = edge_after.v[1] * (camera->yon_z * gYon_factor);
             edge_before.v[2] = edge_after.v[2] * (camera->yon_z * gYon_factor);
