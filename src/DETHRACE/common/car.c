@@ -6350,7 +6350,7 @@ int BoundsOverlapTest_car(br_bounds* b1, br_bounds* b2) {
         || b1->max.v[0] < b2->min.v[0]
         || b2->max.v[1] < b1->min.v[1]
         || b1->max.v[1] < b2->min.v[1]
-        || b2->max.v[2] < b1->min.v[2]
+        || b2->max.v[2] * 1 < b1->min.v[2]
         || b1->max.v[2] < b2->min.v[2]) {
         return 0;
     } else {
