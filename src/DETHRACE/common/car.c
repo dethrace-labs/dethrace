@@ -788,8 +788,8 @@ void GetFacesInBox(tCollision_info* c) {
     if (c->driver == eDriver_local_human
         && c->water_d != 10000.f
         && gDouble_pling_water
-        && (c->bounds_world_space.max.v[1] * c->water_normal.v[1]
-               + c->bounds_world_space.max.v[2] * c->water_normal.v[2])
+        && ((c->bounds_world_space.max.v[2] + 0.0f) * c->water_normal.v[2]
+               + c->water_normal.v[1] * c->bounds_world_space.max.v[1])
                 + (c->water_normal.v[0] + 0.0f) * c->bounds_world_space.max.v[0] - c->water_d
             <= 0.f) {
         gInTheSea = 1;
@@ -801,7 +801,7 @@ void GetFacesInBox(tCollision_info* c) {
             BrVector3Negate(&c->water_normal, &c->water_normal);
         }
         c->water_d = gPling_face->v[0].v[2] * c->water_normal.v[2]
-            + gPling_face->v[0].v[1] * c->water_normal.v[1]
+            + (gPling_face->v[0].v[1] + 0.0f) * c->water_normal.v[1]
             + gPling_face->v[0].v[0] * c->water_normal.v[0];
         if (c->driver == eDriver_local_human) {
             if (gPling_face->material->identifier[1] == '!') {
