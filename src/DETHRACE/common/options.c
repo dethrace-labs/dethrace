@@ -1611,16 +1611,18 @@ void DoOptions(void) {
     PrintMemoryDump(0, "BEFORE ENTERING OPTIONS");
     PreloadBunchOfFlics(1);
     result = DoInterfaceScreen(&interface_spec, 0, gProgram_state.track_spec.the_actor ? 2 : 1);
-    switch (result) {
-    case 0:
-        DoSoundOptions();
-        break;
-    case 1:
-        DoGraphicsOptions();
-        break;
-    case 2:
-        DoControlOptions();
-        break;
+    if (result < 3) {
+        switch (result) {
+        case 0:
+            DoSoundOptions();
+            break;
+        case 1:
+            DoGraphicsOptions();
+            break;
+        case 2:
+            DoControlOptions();
+            break;
+        }
     }
     UnlockBunchOfFlics(1);
     PrintMemoryDump(0, "AFTER ENTERING OPTIONS");
