@@ -1430,7 +1430,7 @@ void CheckMapRenderMove(void) {
         } else if (KeyIsDown(KEYMAP_MOVE_RIGHT)) {
             gMap_render_x += amount;
         }
-        if (gMap_render_x == old_x && old_y == gMap_render_y) {
+        if (DR_FF(gMap_render_x) == old_x && old_y == gMap_render_y) {
             return;
         }
         SetIntegerMapRenders();
