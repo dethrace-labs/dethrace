@@ -1677,7 +1677,7 @@ void TransBrPixelmapText(br_pixelmap* pPixelmap, int pX, int pY, br_uint_32 pCol
 void TransDRPixelmapText(br_pixelmap* pPixelmap, int pX, int pY, tDR_font* pFont, char* pText, int pRight_edge) {
 
     if (gAusterity_mode && FlicsPlayedFromDisk() && pFont != gCached_font) {
-        if (gCached_font != NULL && gCached_font - gFonts > 13) {
+        if (gCached_font != NULL && gFonts - gCached_font <= -13) {
             DisposeFont(gCached_font - gFonts);
         }
         gCached_font = pFont;
