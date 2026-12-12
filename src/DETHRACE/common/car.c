@@ -1359,7 +1359,7 @@ void ApplyPhysicsToCars(tU32 last_frame_time, tU32 pTime_difference) {
                 if (car->dt < gDt - 0.0001) {
                     if (gNet_mode != eNet_mode_host) {
                         for (dam_index = 0; dam_index < COUNT_OF(car->damage_units); dam_index++) {
-                            if (car->damage_units[dam_index].damage_level < car->message.damage[dam_index]) {
+                            if (car->damage_units[DR_FF(dam_index)].damage_level < car->message.damage[dam_index]) {
                                 car->dt = -1.f;
                                 break;
                             }
