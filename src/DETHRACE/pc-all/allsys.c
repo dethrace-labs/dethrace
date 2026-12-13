@@ -349,6 +349,7 @@ void PDShutdownSystem(void) {
 }
 
 // IDA: void __cdecl PDSaveOriginalPalette()
+// FUNCTION: CARM95 0x004a7097
 void PDSaveOriginalPalette(void) {
     NOT_IMPLEMENTED();
 }
