@@ -676,10 +676,9 @@ void GetNewBoundingBox(br_bounds* b2, br_bounds* b1, br_matrix34* m) {
         BrVector3Scale(&c[j], (br_vector3*)m->m[j], a.v[j]);
     }
     for (j = 0; j < 3; ++j) {
-        b2->min.v[j] = (float)(c[2].v[j] < 0.f) * c[2].v[j]
-            + (float)(c[1].v[j] < 0.f) * c[1].v[j]
-            + (float)(c[0].v[j] < 0.f) * c[0].v[j]
-            + b2->min.v[j];
+        b2->min.v[j] += (DR_FF((float)(c[2].v[j] < 0.f) * c[2].v[j])
+                            + (float)(c[1].v[j] < 0.f) * c[1].v[j])
+            + (float)(c[0].v[j] < 0.f) * c[0].v[j];
         b2->max.v[j] = (float)(c[0].v[j] > 0.f) * c[0].v[j]
             + (float)(c[2].v[j] > 0.f) * c[2].v[j]
             + (float)(c[1].v[j] > 0.f) * c[1].v[j]
