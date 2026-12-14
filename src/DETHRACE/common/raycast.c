@@ -114,13 +114,13 @@ int PickBoundsTestRay__raycast(br_bounds* b, br_vector3* rp, br_vector3* rd, br_
             t = (rp->v[i] - b->max.v[i]) * s;
             if (t > BR_SCALAR_MAX) {
                 t_near = BR_SCALAR_MAX;
-            } else if (t > t_near) {
+            } else if (DR_FF(t_near) < t) {
                 t_near = t;
             }
             t = (rp->v[i] - b->min.v[i]) * s;
             if (t < BR_SCALAR_MIN) {
                 t_far = BR_SCALAR_MIN;
-            } else if (t < t_far) {
+            } else if (DR_FF(t_far) > t) {
                 t_far = t;
             }
         } else if (rd->v[i] < -0.00000023841858f) {
@@ -128,13 +128,13 @@ int PickBoundsTestRay__raycast(br_bounds* b, br_vector3* rp, br_vector3* rd, br_
             t = (rp->v[i] - b->max.v[i]) * s;
             if (t < BR_SCALAR_MIN) {
                 t_far = BR_SCALAR_MIN;
-            } else if (t < t_far) {
+            } else if (DR_FF(t_far) > t) {
                 t_far = t;
             }
             t = (rp->v[i] - b->min.v[i]) * s;
             if (t > BR_SCALAR_MAX) {
                 t_near = BR_SCALAR_MAX;
-            } else if (t > t_near) {
+            } else if (DR_FF(t_near) < t) {
                 t_near = t;
             }
         } else if (rp->v[i] > b->max.v[i] || rp->v[i] < b->min.v[i]) {
@@ -161,7 +161,6 @@ int ActorPick2D(br_actor* ap, br_model* model, br_material* material, dr_pick2d_
     br_scalar t_near;
     br_scalar t_far;
     int r;
-    br_vector3 dir;
 
     r = 0;
     if (ap->model != NULL) {
@@ -180,7 +179,8 @@ int ActorPick2D(br_actor* ap, br_model* model, br_material* material, dr_pick2d_
     m_to_v = gPick_model_to_view__raycast;
 
     BrMatrix34PreTransform(&gPick_model_to_view__raycast, &ap->t);
-    if (ap->type == BR_ACTOR_MODEL) {
+    switch (ap->type) {
+    case BR_ACTOR_MODEL:
         BrMatrix34Inverse(&v_to_m, &gPick_model_to_view__raycast);
         if (PickBoundsTestRay__raycast(
                 &this_model->bounds,
@@ -190,6 +190,8 @@ int ActorPick2D(br_actor* ap, br_model* model, br_material* material, dr_pick2d_
                 BR_SCALAR_MAX,
                 &t_near,
                 &t_far)) {
+            br_vector3 dir;
+
             dir.v[0] = -v_to_m.m[2][0];
             dir.v[1] = -v_to_m.m[2][1];
             dir.v[2] = -v_to_m.m[2][2];
@@ -204,15 +206,22 @@ int ActorPick2D(br_actor* ap, br_model* model, br_material* material, dr_pick2d_
                 t_far,
                 arg);
             if (r) {
-                gPick_model_to_view__raycast = m_to_v;
-                return r;
+                break;
             }
         }
         if (r) {
-            gPick_model_to_view__raycast = m_to_v;
-            return r;
+            break;
         }
-    } else if (ap->type == BR_ACTOR_BOUNDS || ap->type == BR_ACTOR_BOUNDS_CORRECT) {
+    default:
+        for (a = ap->children; a != NULL; a = a->next) {
+            r = ActorPick2D(a, this_model, this_material, callback, arg);
+            if (r) {
+                break;
+            }
+        }
+        break;
+    case BR_ACTOR_BOUNDS:
+    case BR_ACTOR_BOUNDS_CORRECT:
         BrMatrix34Inverse(&v_to_m, &gPick_model_to_view__raycast);
         if (PickBoundsTestRay__raycast(
                 (br_bounds*)ap->type_data,
@@ -229,14 +238,7 @@ int ActorPick2D(br_actor* ap, br_model* model, br_material* material, dr_pick2d_
                 }
             }
         }
-        gPick_model_to_view__raycast = m_to_v;
-        return r;
-    }
-    for (a = ap->children; a != NULL; a = a->next) {
-        r = ActorPick2D(a, this_model, this_material, callback, arg);
-        if (r) {
-            break;
-        }
+        break;
     }
     gPick_model_to_view__raycast = m_to_v;
     return r;
@@ -429,7 +431,7 @@ int FindHighestPolyCallBack__raycast(br_model* pModel, br_material* pMaterial, b
 
     the_y = pPoint->v[1];
     if (the_y <= gCurrent_y) {
-        if (the_y > gHighest_y_below) {
+        if (DR_FF(the_y) > gHighest_y_below) {
             gHighest_y_below = the_y;
             gBelow_face_index = pF;
             gBelow_model = pModel;
@@ -510,9 +512,9 @@ br_scalar FindYVerticallyBelow(br_vector3* pPosition) {
     track_spec = &gProgram_state.track_spec;
     XZToColumnXZ(&cx, &cz, pPosition->v[X], pPosition->v[Z], track_spec);
     gHighest_y_below = BR_SCALAR_MIN;
-    gY_picking_camera->t.t.translate.t = *pPosition;
-    for (x = MAX(cx - 1, 0); x < MIN(cx + 2, track_spec->ncolumns_x); x++) {
-        for (z = MAX(cz - 1, 0); z < MIN(cz + 2, track_spec->ncolumns_z); z++) {
+    BrVector3Copy(&gY_picking_camera->t.t.translate.t, pPosition);
+    for (x = MAX(cx - 1, 0); x < MIN(DR_FF(cx + 2), track_spec->ncolumns_x); x++) {
+        for (z = MAX(cz - 1, 0); z < MIN(DR_FF(cz + 2), track_spec->ncolumns_z); z++) {
             if (track_spec->columns[z][x] != NULL) {
                 if (track_spec->blends[z][x] != NULL) {
                     track_spec->blends[z][x]->render_style = BR_RSTYLE_FACES;
