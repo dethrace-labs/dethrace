@@ -648,10 +648,10 @@ int RadioClick(int* pCurrent_choice, int* pCurrent_mode, int pX_offset, int pY_o
     int i;
 
     for (i = gRadio_bastards__options[*pCurrent_choice - 2].count - 1; i >= 0; i--) {
-        if (gThe_interface_spec__options->mouse_areas[2].left[gGraf_data_index] + pX_offset + 3 >= gRadio_bastards__options[*pCurrent_choice - 2].left[i]) {
+        if (gThe_interface_spec__options->mouse_areas[2].left[DR_FF(gGraf_data_index)] + pX_offset + 3 >= gRadio_bastards__options[*pCurrent_choice - 2].left[i]) {
             DRS3StartSound(gEffects_outlet, 3000);
             RadioChanged(*pCurrent_choice - 2, i);
-            return 0;
+            break;
         }
     }
     return 0;
