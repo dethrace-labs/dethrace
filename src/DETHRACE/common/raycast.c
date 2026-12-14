@@ -431,7 +431,7 @@ int FindHighestPolyCallBack__raycast(br_model* pModel, br_material* pMaterial, b
 
     the_y = pPoint->v[1];
     if (the_y <= gCurrent_y) {
-        if (the_y > gHighest_y_below) {
+        if (DR_FF(the_y) > gHighest_y_below) {
             gHighest_y_below = the_y;
             gBelow_face_index = pF;
             gBelow_model = pModel;
@@ -512,9 +512,9 @@ br_scalar FindYVerticallyBelow(br_vector3* pPosition) {
     track_spec = &gProgram_state.track_spec;
     XZToColumnXZ(&cx, &cz, pPosition->v[X], pPosition->v[Z], track_spec);
     gHighest_y_below = BR_SCALAR_MIN;
-    gY_picking_camera->t.t.translate.t = *pPosition;
-    for (x = MAX(cx - 1, 0); x < MIN(cx + 2, track_spec->ncolumns_x); x++) {
-        for (z = MAX(cz - 1, 0); z < MIN(cz + 2, track_spec->ncolumns_z); z++) {
+    BrVector3Copy(&gY_picking_camera->t.t.translate.t, pPosition);
+    for (x = MAX(cx - 1, 0); x < MIN(DR_FF(cx + 2), track_spec->ncolumns_x); x++) {
+        for (z = MAX(cz - 1, 0); z < MIN(DR_FF(cz + 2), track_spec->ncolumns_z); z++) {
             if (track_spec->columns[z][x] != NULL) {
                 if (track_spec->blends[z][x] != NULL) {
                     track_spec->blends[z][x]->render_style = BR_RSTYLE_FACES;

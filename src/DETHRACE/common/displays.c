@@ -1102,22 +1102,20 @@ void DoDamageScreen(tU32 pThe_time) {
 // FUNCTION: CARM95 0x004c70fd
 void PoshDrawLine(float pAngle, br_pixelmap* pDestn, int pX1, int pY1, int pX2, int pY2, int pColour) {
 
-    if (pColour < 0) {
-        if (pAngle >= 0.785 && pAngle <= 5.498 && (pAngle <= 2.356 || pAngle >= 3.926)) {
-            if ((pAngle <= 0.785 || pAngle >= 1.57) && (pAngle <= 3.926 || pAngle >= 4.712)) {
-                DRDrawLine(pDestn, pX1 - 1, pY1, pX2 - 1, pY2, -pColour - 1);
-                DRDrawLine(pDestn, pX1 + 1, pY1, pX2 + 1, pY2, 1 - pColour);
-            } else {
-                DRDrawLine(pDestn, pX1 - 1, pY1, pX2 - 1, pY2, 1 - pColour);
-                DRDrawLine(pDestn, pX1 + 1, pY1, pX2 + 1, pY2, -pColour - 1);
-            }
-        } else {
+    if (pColour >= 0) {
+        DRDrawLine(pDestn, pX1, pY1, pX2, pY2, pColour);
+    } else {
+        if (pAngle < 0.785 || pAngle > 5.498 || (pAngle > 2.356 && pAngle < 3.926)) {
             DRDrawLine(pDestn, pX1, pY1 + 1, pX2, pY2 + 1, -pColour - 1);
-            DRDrawLine(pDestn, pX1, pY1 - 1, pX2, pY2 - 1, 1 - pColour);
+            DRDrawLine(pDestn, pX1, pY1 - 1, pX2, pY2 - 1, -pColour + 1);
+        } else if ((pAngle > 0.785 && pAngle < 1.57) || (pAngle > 3.926 && pAngle < 4.712)) {
+            DRDrawLine(pDestn, pX1 - 1, pY1, pX2 - 1, pY2, -pColour + 1);
+            DRDrawLine(pDestn, pX1 + 1, pY1, pX2 + 1, pY2, -pColour - 1);
+        } else {
+            DRDrawLine(pDestn, pX1 - 1, pY1, pX2 - 1, pY2, -pColour - 1);
+            DRDrawLine(pDestn, pX1 + 1, pY1, pX2 + 1, pY2, -pColour + 1);
         }
         DRDrawLine(pDestn, pX1, pY1, pX2, pY2, -pColour);
-    } else {
-        DRDrawLine(pDestn, pX1, pY1, pX2, pY2, pColour);
     }
 }
 
@@ -1677,7 +1675,7 @@ void TransBrPixelmapText(br_pixelmap* pPixelmap, int pX, int pY, br_uint_32 pCol
 void TransDRPixelmapText(br_pixelmap* pPixelmap, int pX, int pY, tDR_font* pFont, char* pText, int pRight_edge) {
 
     if (gAusterity_mode && FlicsPlayedFromDisk() && pFont != gCached_font) {
-        if (gCached_font != NULL && gCached_font - gFonts > 13) {
+        if (gCached_font != NULL && gFonts - gCached_font <= -13) {
             DisposeFont(gCached_font - gFonts);
         }
         gCached_font = pFont;
