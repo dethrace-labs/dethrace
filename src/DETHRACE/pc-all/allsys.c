@@ -614,7 +614,7 @@ void BRenderFailureFunc(char* msg) {
     dr_dprintf("*******************************************************************************");
     dr_dprintf("BRender FAILURE: '%s'", msg);
     dr_dprintf("*******************************************************************************");
-    LOG_PANIC(msg);
+    Win32FatalError("BRender error detected:", msg);
 }
 
 // IDA: void __cdecl PDInstallErrorHandlers()
