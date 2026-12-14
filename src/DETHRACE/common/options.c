@@ -514,7 +514,7 @@ void SetGraphicsOptions(void) {
 void PlayRadioOn2(int pIndex, int pValue) {
 
     RunFlicAt(288,
-        gRadio_bastards__options[pIndex].left[pValue],
+        gRadio_bastards__options[pIndex].left[DR_FF(pValue)],
         gRadio_bastards__options[pIndex].top);
 }
 
