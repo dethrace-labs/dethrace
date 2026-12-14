@@ -312,11 +312,11 @@ void DoSoundOptions(void) {
     };
     int result;
 
-    DoInterfaceScreen(&interface_spec, 0, 0);
-    if (!gProgram_state.racing) {
-        RunFlic(151);
-    } else {
+    result = DoInterfaceScreen(&interface_spec, 0, 0);
+    if (gProgram_state.racing) {
         FadePaletteDown();
+    } else {
+        RunFlic(151);
     }
 }
 
