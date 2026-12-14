@@ -1234,65 +1234,17 @@ int KeyAssignGoAhead(int* pCurrent_choice, int* pCurrent_mode) {
     tDR_font* font;
 
     RemoveTransientBitmaps(1);
-    if (*pCurrent_mode == 0) {
-        key = -1;
-        if (*pCurrent_choice == 0) {
-            for (i = 0; i < BR_ASIZE(gKey_defns); i++) {
-                if (gKey_mapping[gKey_defns[i]] == -2) {
-                    key = i;
-                    break;
-                }
-            }
-        }
-        if (key < 0) {
-            DontLetFlicFuckWithPalettes();
-            TurnFlicTransparencyOn();
-            RunFlicAt(
-                gThe_interface_spec__options->pushed_flics[*pCurrent_choice].flic_index,
-                gThe_interface_spec__options->pushed_flics[*pCurrent_choice].x[gGraf_data_index],
-                gThe_interface_spec__options->pushed_flics[*pCurrent_choice].y[gGraf_data_index]);
-            TurnFlicTransparencyOff();
-            LetFlicFuckWithPalettes();
-        }
-        switch (*pCurrent_choice) {
-        case 0:
-            if (key < 0) {
-                disallowed = 1;
-            } else {
-                *pCurrent_choice = key + 4;
-                *pCurrent_mode = 1;
-                gCurrent_key = key;
-                gMouse_in_use = 0;
-                DRS3StartSound(gEffects_outlet, 3100);
-                disallowed = 0;
-            }
-            break;
-        case 1:
-            *pCurrent_choice = -1;
-            disallowed = 1;
-            break;
-        case 2:
-            SetKeysToDefault();
-            disallowed = 0;
-            break;
-        case 3:
-            disallowed = 1;
-            break;
-        default:
-            disallowed = 0;
-            break;
-        }
-        return disallowed;
-    } else {
+    if (*pCurrent_mode != 0) {
         if (gCurrent_key < 0) {
-            if (gKey_map_index < 3) {
-                new_index = gKey_map_index + 1;
-            } else {
+            if (gKey_map_index >= 3) {
                 new_index = 0;
+            } else {
+                new_index = gKey_map_index + 1;
             }
             ChangeKeyMapIndex(new_index);
             RadioChanged(12, new_index);
         } else {
+            font = &gFonts[kFont_GRYLIT];
             PDScreenBufferSwap(0);
             CyclePollKeys();
             PollKeys();
@@ -1300,10 +1252,10 @@ int KeyAssignGoAhead(int* pCurrent_choice, int* pCurrent_mode) {
             GetKeyCoords(gCurrent_key, &y, &name_x, &key_x, &end_box);
             font = &gFonts[kFont_GRYLIT];
             gPending_entry = -1;
-            while (1) {
+            do {
                 key = PDAnyKeyDown();
                 if (key != -1 && key != 63) {
-                    for (i = 27; i < 65; i++) {
+                    for (i = 27; i <= 64; i++) {
                         if (gKey_mapping[i] == key && gKey_defns[gCurrent_key] != i) {
                             for (j = 0; j < BR_ASIZE(gKey_defns); j++) {
                                 if (gKey_defns[j] == i) {
@@ -1328,10 +1280,7 @@ int KeyAssignGoAhead(int* pCurrent_choice, int* pCurrent_mode) {
                     BrPixelmapRectangleFill(gBack_screen, key_x, y, end_box - key_x, font->height, 0);
                 }
                 PDScreenBufferSwap(0);
-                if (key != -1 || EitherMouseButtonDown()) {
-                    break;
-                }
-            }
+            } while (key == -1 && !EitherMouseButtonDown());
             DRS3StartSound(gEffects_outlet, 3004);
             WaitForNoKeys();
             if (key != 63 && key != -1) {
@@ -1342,8 +1291,49 @@ int KeyAssignGoAhead(int* pCurrent_choice, int* pCurrent_mode) {
                 gCurrent_key = gPending_entry;
             }
         }
-        return 0;
+    } else {
+        disallowed = -1;
+        if (*pCurrent_choice == 0) {
+            for (i = 0; i < BR_ASIZE(gKey_defns); i++) {
+                if (gKey_mapping[gKey_defns[i]] == -2) {
+                    disallowed = i;
+                    break;
+                }
+            }
+        }
+        if (disallowed < 0) {
+            DontLetFlicFuckWithPalettes();
+            TurnFlicTransparencyOn();
+            RunFlicAt(
+                gThe_interface_spec__options->pushed_flics[DR_FF(*pCurrent_choice)].flic_index,
+                gThe_interface_spec__options->pushed_flics[DR_FF(*pCurrent_choice)].x[gGraf_data_index],
+                gThe_interface_spec__options->pushed_flics[DR_FF(*pCurrent_choice)].y[gGraf_data_index]);
+            TurnFlicTransparencyOff();
+            LetFlicFuckWithPalettes();
+        }
+        switch (*pCurrent_choice) {
+        case 0:
+            if (disallowed >= 0) {
+                *pCurrent_choice = disallowed + 4;
+                *pCurrent_mode = 1;
+                gCurrent_key = disallowed;
+                gMouse_in_use = 0;
+                DRS3StartSound(gEffects_outlet, 3100);
+                return 0;
+            } else {
+                return 1;
+            }
+        case 1:
+            *pCurrent_choice = -1;
+            return 1;
+        case 2:
+            SetKeysToDefault();
+            break;
+        case 3:
+            return 1;
+        }
     }
+    return 0;
 }
 
 // IDA: int __usercall MouseyClickBastard@<EAX>(int *pCurrent_choice@<EAX>, int *pCurrent_mode@<EDX>, int pX_offset@<EBX>, int pY_offset@<ECX>)
