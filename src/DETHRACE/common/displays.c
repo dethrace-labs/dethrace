@@ -118,8 +118,8 @@ void InitHeadups(void) {
     for (i = 0; i < 15; i++) {
         gHeadups[i].type = eHeadup_unused;
     }
-    gBR_fonts[0] = BrFontProp7x9;
-    gBR_fonts[1] = BrFontFixed3x5;
+    gBR_fonts[0] = BrFontProp4x6;
+    gBR_fonts[1] = BrFontProp7x9;
     gBR_fonts[2] = gFont_7;
     gBR_fonts[3] = gHeadup_font;
 }
