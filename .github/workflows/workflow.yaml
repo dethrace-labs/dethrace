@@ -131,6 +131,8 @@ jobs:
   create-release:
     name: Create Release
     needs: [ci]
+    permissions:
+      contents: write
     # Forks build their tags too, but publish releases of their own (or none)
     if: startsWith(github.ref, 'refs/tags/') && !github.event.repository.fork
     runs-on: ubuntu-latest
@@ -144,15 +146,22 @@ jobs:
         run: |
           echo "ref_name_without_v=$(echo ${GITHUB_REF_NAME} | cut -c2-)" >>$GITHUB_OUTPUT
       - name: Create Release
-        id: create_release
-        uses: softprops/action-gh-release@v3
-        with:
-          draft: false
-          prerelease: false
-          name: Dethrace ${{ steps.vars.outputs.ref_name_without_v }}
-          generate_release_notes: true
-          files: |
-            artifacts/**
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_NAME: Dethrace ${{ steps.vars.outputs.ref_name_without_v }}
+        run: |
+          mapfile -d '' files < <(find artifacts -type f -print0)
+          test "${#files[@]}" -gt 0
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
+          else
+            gh release create "$RELEASE_TAG" "${files[@]}" \
+              --verify-tag \
+              --title "$RELEASE_NAME" \
+              --generate-notes
+          fi
 
   reccmp:
     name: Verify decomp
