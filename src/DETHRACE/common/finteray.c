@@ -1246,7 +1246,7 @@ int LineBoxColl(br_vector3* o, br_vector3* p, br_bounds* pB, br_vector3* pHit_po
 int SphereBoxIntersection(br_bounds* pB, br_vector3* pC, br_scalar pR_squared, br_vector3* pHit_point) {
     int i;
     br_scalar d;
-    static br_vector3 hit_point;
+    br_vector3 hit_point;
 
     d = 0.f;
     for (i = 0; i < 3; i++) {
