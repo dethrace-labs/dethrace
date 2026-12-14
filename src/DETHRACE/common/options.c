@@ -670,14 +670,13 @@ int GraphOptGoAhead(int* pCurrent_choice, int* pCurrent_mode) {
 // FUNCTION: CARM95 0x0049a34d
 void PlotAGraphBox__options(int pIndex, int pColour_value) {
 
-    if (pIndex < 0) {
-        return;
+    if (pIndex >= 0) {
+        DrawRRectangle(gBack_screen,
+            gThe_interface_spec__options->mouse_areas[2].left[DR_FF(gGraf_data_index)] - 6,
+            gRadio_bastards__options[pIndex].top - 3,
+            gThe_interface_spec__options->mouse_areas[2].right[DR_FF(gGraf_data_index)] + 3,
+            gRadio_bastards__options[pIndex].top + gFonts[kFont_GRYLIT].height + 2 - (TranslationMode() ? 2 : 0), pColour_value);
     }
-    DrawRRectangle(gBack_screen,
-        gThe_interface_spec__options->mouse_areas[2].left[gGraf_data_index] - 6,
-        gRadio_bastards__options[pIndex].top - 3,
-        gThe_interface_spec__options->mouse_areas[2].right[gGraf_data_index] + 3,
-        gRadio_bastards__options[pIndex].top + gFonts[kFont_GRYLIT].height + 2 - (TranslationMode() ? 2 : 0), pColour_value);
 }
 
 // IDA: void __usercall DrawAGraphBox(int pIndex@<EAX>)
