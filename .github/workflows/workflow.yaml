@@ -43,10 +43,12 @@ jobs:
     runs-on: "${{ matrix.platform.os }}"
     name: "CI ${{ matrix.platform.name }} ${{ matrix.platform.arch }}"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Set up Ninja
+        # Windows runners already include Ninja; get-ninja requires unzip.
+        if: runner.os != 'Windows'
         uses: aseprite/get-ninja@main
       - uses: ilammy/msvc-dev-cmd@v1.13.0
         if: ${{ !!matrix.platform.msvc-arch }}
@@ -120,7 +122,7 @@ jobs:
            exit 1
           fi
       - name: Upload Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: "${{ steps.configure.outputs.filename }}"
           path: "build/dist/${{ steps.configure.outputs.filename }}"
@@ -134,7 +136,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Fetch Build Artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: artifacts
       - name: Calculate Variables
@@ -143,7 +145,7 @@ jobs:
           echo "ref_name_without_v=$(echo ${GITHUB_REF_NAME} | cut -c2-)" >>$GITHUB_OUTPUT
       - name: Create Release
         id: create_release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           draft: false
           prerelease: false
@@ -158,7 +160,7 @@ jobs:
     permissions:
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         name: Checkout
         with:
           submodules: recursive
@@ -184,7 +186,7 @@ jobs:
           status_svg_filename: ${{ github.workspace}}/new-reccmp-progress.svg
       - name: Upload reccmp output artifact
         if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: reccmp-output-pr-${{ github.event.number }}
           path: ${{ github.workspace }}/reccmp-output.txt
@@ -192,7 +194,7 @@ jobs:
           retention-days: 2
       - name: Checkout reccmp-report repo
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: dethrace-labs/reccmp-report
           token: ${{ secrets.RECCMP_REPORT_TOKEN }}
