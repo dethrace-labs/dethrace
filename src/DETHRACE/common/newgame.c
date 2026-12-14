@@ -1796,9 +1796,6 @@ void DisposeNetStorageSpace(void) {
     gNet_storage_allocated = 0;
 }
 
-// GLOBAL: CARM95 0x00551420
-// gNetwork_available
-
 // IDA: int __cdecl DoMultiPlayerStart()
 // FUNCTION: CARM95 0x004b27a7
 int DoMultiPlayerStart(void) {
@@ -1810,9 +1807,6 @@ int DoMultiPlayerStart(void) {
     tNet_game_options new_game_options;
     int start_rank;
     int car_index;
-#if defined(DETHRACE_FIX_BUGS)
-    int race_index; // added by dethrace
-#endif
 
 #if defined(DETHRACE_FIX_BUGS)
     if (harness_game_info.mode == eGame_carmageddon_demo || harness_game_info.mode == eGame_splatpack_demo || harness_game_info.mode == eGame_splatpack_xmas_demo) {
