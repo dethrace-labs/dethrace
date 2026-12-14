@@ -1422,7 +1422,7 @@ void TryThisEdge(tCar_spec* pCar, br_vector3* pLight, int pIndex_1, br_scalar pS
 br_scalar DistanceFromPlane(br_vector3* pPos, br_scalar pA, br_scalar pB, br_scalar pC, br_scalar pD) {
     br_vector3 normal;
 
-    return fabs((pPos->v[0] * pA + pPos->v[1] * pB + pPos->v[2] * pC + pD) / (pA * pA + pB * pB + pC * pC));
+    return fabs((DR_FF(pPos->v[1] * pB + pPos->v[0] * pA) + pPos->v[2] * pC + pD) / ((DR_FF(pA * pA) + pC * pC) + pB * pB));
 }
 
 // IDA: void __cdecl DisableLights()
@@ -1862,32 +1862,30 @@ int ConditionallyFillWithSky(br_pixelmap* pPixelmap) {
 
     if (gProgram_state.current_depth_effect.sky_texture != NULL && (gLast_camera_special_volume == NULL || gLast_camera_special_volume->sky_col < 0)) {
         return 0;
-    }
-
-    if (gProgram_state.current_depth_effect.type == eDepth_effect_fog || gSwap_depth_effect_type == eDepth_effect_fog) {
-        bgnd_col = 255;
-    } else if (gProgram_state.current_depth_effect.type && gSwap_depth_effect_type) {
-        if (gLast_camera_special_volume && gLast_camera_special_volume->sky_col >= 0) {
+    } else {
+        if (gProgram_state.current_depth_effect.type == eDepth_effect_fog || gSwap_depth_effect_type == eDepth_effect_fog) {
+            bgnd_col = 255;
+        } else if (!gProgram_state.current_depth_effect.type || !gSwap_depth_effect_type) {
+            bgnd_col = 0;
+        } else if (gLast_camera_special_volume && gLast_camera_special_volume->sky_col >= 0) {
             bgnd_col = gLast_camera_special_volume->sky_col;
         } else {
             bgnd_col = 0;
         }
-    } else {
-        bgnd_col = 0;
-    }
 #ifdef DETHRACE_3DFX_PATCH
     if (pPixelmap->type == BR_PMT_RGB_565) {
         bgnd_col = PaletteEntry16Bit(gRender_palette, bgnd_col);
         bgnd_col = (bgnd_col << 16) | bgnd_col;
     }
 #endif
-    BrPixelmapFill(pPixelmap, bgnd_col);
+        BrPixelmapFill(pPixelmap, bgnd_col);
 
 #ifdef DETHRACE_3DFX_PATCH
     // Added by dethrace to ensure the pixel writes are flushed before 3d geometry
     BrPixelmapFlush(pPixelmap);
 #endif
-    return 1;
+        return 1;
+    }
 }
 
 // IDA: void __usercall RenderAFrame(int pDepth_mask_on@<EAX>)
@@ -2289,7 +2287,7 @@ void RenderAFrame(int pDepth_mask_on) {
                         &car->car_master_actor->t.t.mat,
                         car_pos,
                         gNet_mode
-                            ? car->shrapnel_material[0]->index_range + car->shrapnel_material[0]->index_base - 1
+                            ? DR_FF(car->shrapnel_material[0]->index_base) + car->shrapnel_material[0]->index_range - 1
                             : (car->knackered ? 0 : gMap_colours[cat]));
                 }
             }
@@ -3101,7 +3099,7 @@ int DoMouseCursor(void) {
 #endif
     } while (period <= 20);
     GetMousePosition(&x_coord, &y_coord);
-    mouse_moved = gMouse_last_x_coord != x_coord || gMouse_last_y_coord - y_coord != 0;
+    mouse_moved = gMouse_last_x_coord != x_coord || y_coord != gMouse_last_y_coord;
     button_is_down = EitherMouseButtonDown();
     cursor_offset = button_is_down ? 4 : 0;
     if (gMouse_in_use || mouse_moved) {
