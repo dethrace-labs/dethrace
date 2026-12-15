@@ -240,6 +240,9 @@
 // LIBRARY: CARM95 0x004EA8C2
 // __CIasin
 
+// GLOBAL: CARM95 0x0052D4D0
+// __OP_ASINjmptab
+
 // LIBRARY: CARM95 0x004EC160
 // _filbuf
 
