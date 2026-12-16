@@ -68,6 +68,10 @@ Dethrace does not ship with any content. You'll need access to the data from the
 
 Dethrace generally expects to be placed into the top level Carmageddon folder. You know you have the right folder when you see the original `CARMA.EXE` there. If you are on Windows, you must also place `SDL2.dll` in the same folder.
 
+### GOG and Steam releases
+
+The GOG and Steam releases keep the cutscenes inside the CD image (`GAME.GOG` for Carmageddon, `SPLAT.GOG` for the Splat Pack) instead of the `DATA/CUTSCENE` folder. Dethrace plays them straight from the image, so there is no need to extract them.
+
 ### Configuration INI file
 
 Alternatively, you may configure a different Carmageddon directory and settings by providing a [dethrace.ini file](docs/CONFIGURATION.md).

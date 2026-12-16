@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "harness/cdimage.h"
 #include "harness/hooks.h"
 #include "harness/os.h"
 #include "harness/trace.h"
@@ -29,14 +30,24 @@ Smack* SMACK_CALL SmackOpen(const char* name, unsigned int flags, unsigned int e
     double fps;
     FILE* f = NULL;
     smk smk_handle;
+    void* data;
+    size_t size;
 
     f = OS_fopen(name, "rb");
-    if (f == NULL) {
-        return NULL;
+    if (f != NULL) {
+        // libsmacker reads the whole file and closes it, whether it succeeds or not
+        smk_handle = smk_open_filepointer(f, SMK_MODE_MEMORY);
+    } else {
+        // The GOG and Steam releases only have the cutscenes inside the CD image
+        data = CDImage_ReadGameFile(name, &size);
+        if (data == NULL) {
+            return NULL;
+        }
+        smk_handle = smk_open_memory(data, (unsigned long)size);
+        // libsmacker has copied everything it needs
+        free(data);
     }
-    smk_handle = smk_open_filepointer(f, SMK_MODE_MEMORY);
     if (smk_handle == NULL) {
-        fclose(f);
         return NULL;
     }
 
@@ -48,6 +59,8 @@ Smack* SMACK_CALL SmackOpen(const char* name, unsigned int flags, unsigned int e
     // smk_handle is added to hold a pointer to the underlying libsmacker instance
     smack->smk_handle = smk_handle;
 
+    // FIXME: this is not a usable file pointer. libsmacker has already closed the file (SMK_MODE_MEMORY),
+    // and it is NULL when the video came from the CD image. Nothing reads it at the moment.
     smack->f = f;
 
     smk_info_all(smk_handle, NULL, &smack->Frames, &microsecs_per_frame);
