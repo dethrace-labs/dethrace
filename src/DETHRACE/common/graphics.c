@@ -2945,6 +2945,19 @@ void SaveTransient(int pIndex, int pX_coord, int pY_coord) {
         gTransient_bitmaps[pIndex].pixmap->height);
 }
 
+#if defined(DETHRACE_FIX_BUGS) && defined(DETHRACE_3DFX_PATCH)
+// Added by dethrace.
+// The mouse cursor and its giblets are drawn into gBack_screen after the screen has been drawn. In 3DFX mode the
+// damage gallery's DamageScrnDraw copies gBack_screen to the real back screen itself and then renders its 3D scene
+// over it, so gBack_screen is not copied again in this frame. Without this the sprite would never be seen, as it
+// is removed (being a transient) before the next copy. So copy just the sprite's pixels to the real back screen.
+static void ShowSpriteDrawnAfterBackScreenCopy(br_pixelmap* pSprite, int pX, int pY) {
+    if (gAlready_copied) {
+        PDCopyBackScreenMaskedArea(pSprite, pX, pY);
+    }
+}
+#endif
+
 // IDA: void __usercall DrawCursorGiblet(tCursor_giblet *pGib@<EAX>)
 // FUNCTION: CARM95 0x004b924e
 void DrawCursorGiblet(tCursor_giblet* pGib) {
@@ -2960,6 +2973,9 @@ void DrawCursorGiblet(tCursor_giblet* pGib) {
         0,
         the_image->width,
         the_image->height);
+#if defined(DETHRACE_FIX_BUGS) && defined(DETHRACE_3DFX_PATCH)
+    ShowSpriteDrawnAfterBackScreenCopy(the_image, pGib->x_coord, pGib->y_coord);
+#endif
 }
 
 // IDA: void __usercall ProcessCursorGiblets(int pPeriod@<EAX>)
@@ -3159,6 +3175,11 @@ int DoMouseCursor(void) {
             0,
             gCursors[gCurrent_cursor_index + cursor_offset]->width,
             gCursors[gCurrent_cursor_index + cursor_offset]->height);
+#if defined(DETHRACE_FIX_BUGS) && defined(DETHRACE_3DFX_PATCH)
+        ShowSpriteDrawnAfterBackScreenCopy(gCursors[gCurrent_cursor_index + cursor_offset],
+            x_coord - gCursor_x_offsets[gCurrent_cursor_index + cursor_offset] * gGraf_specs[gGraf_spec_index].total_width / 640u,
+            y_coord - gCursor_y_offsets[gCurrent_cursor_index + cursor_offset] * gGraf_specs[gGraf_spec_index].total_height / 480u);
+#endif
     }
     gMouse_last_x_coord = x_coord;
     gMouse_last_y_coord = y_coord;
