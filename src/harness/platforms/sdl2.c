@@ -291,6 +291,31 @@ static void SDL2_Harness_CreateWindow(const char* title, int width, int height, 
             gl_context = SDL2_GL_CreateContext(window);
         }
         if (gl_context == NULL) {
+            /* e.g. the Raspberry Pi 3 (VC4) only has OpenGL ES 2.0; glrend has a GLES 2.0 path */
+            LOG_WARN2("Failed to create OpenGLES 3.0 context: %s. Trying OpenGLES 2.0...", SDL2_GetError());
+            {
+                /* The GLES 2.0 path renders into its own 640x480 frame (with depth) and only scales it up
+                 * into the window, so the full-HD window needs no depth buffer (saves GPU time on the Pi). */
+                const char* native = getenv("DETHRACE_GL_NATIVE");
+                if (native == NULL || native[0] != '1') {
+                    SDL2_DestroyWindow(window);
+                    SDL2_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+                    SDL2_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+                    SDL2_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+                    SDL2_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+                    window = SDL2_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                        window_width, window_height, extra_window_flags | SDL_WINDOW_OPENGL);
+                    if (window == NULL) {
+                        LOG_PANIC2("Failed to create window: %s", SDL2_GetError());
+                    }
+                }
+            }
+            SDL2_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+            SDL2_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+            SDL2_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+            gl_context = SDL2_GL_CreateContext(window);
+        }
+        if (gl_context == NULL) {
             LOG_PANIC2("Failed to create OpenGL context: %s", SDL2_GetError());
         }
         SDL2_GL_SetSwapInterval(1);
