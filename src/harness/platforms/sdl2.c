@@ -78,6 +78,143 @@ static void* sdl2_so;
 
 #include "sdl_dyn_common.h"
 
+// Game controller support (SDL_GameController).
+// Controller input is translated into key presses, so the game sees it as keyboard input.
+// Driving actions are looked up in the game's current key mapping (gKey_mapping), so
+// remapped keys keep working. Menu navigation uses fixed keys (arrows, Enter, Escape).
+extern int gKey_mapping[67];
+extern unsigned char gScan_code[123][2];
+static br_uint_32 pad_state[8];
+static Uint8 pad_buttons[SDL_CONTROLLER_BUTTON_MAX];
+static Sint16 pad_axes[SDL_CONTROLLER_AXIS_MAX];
+#define PAD_DEADZONE 12000
+#define PAD_TRIGGER_THRESHOLD 8000
+
+// Values from the keycodes enum (DETHRACE/constants.h)
+#define PAD_KEY_RETURN 51 // KEY_RETURN
+#define PAD_KEY_ESCAPE 63 // KEY_ESCAPE
+#define PAD_KEY_LEFT 70   // KEY_LEFT
+#define PAD_KEY_RIGHT 71  // KEY_RIGHT
+#define PAD_KEY_UP 72     // KEY_UP
+#define PAD_KEY_DOWN 73   // KEY_DOWN
+
+// Indices into gKey_mapping (KEYMAP_* in DETHRACE/constants.h)
+#define PAD_KEYMAP_PRATCAM 35      // KEYMAP_PRATCAM
+#define PAD_KEYMAP_REPAIR 44       // KEYMAP_REPAIR
+#define PAD_KEYMAP_COCKPIT 45      // KEYMAP_COCKPIT
+#define PAD_KEYMAP_LEFT 46         // steer left
+#define PAD_KEYMAP_RIGHT 47        // steer right
+#define PAD_KEYMAP_ACCELERATE 48   // accelerate
+#define PAD_KEYMAP_BRAKE 49        // brake / reverse
+#define PAD_KEYMAP_LOOK_LEFT 50    // KEYMAP_LOOK_LEFT
+#define PAD_KEYMAP_LOOK_FORWARD 51 // KEYMAP_LOOK_FORWARD
+#define PAD_KEYMAP_LOOK_RIGHT 52   // KEYMAP_LOOK_RIGHT
+#define PAD_KEYMAP_HANDBRAKE 53    // handbrake
+#define PAD_KEYMAP_MAP 56          // KEYMAP_MAP
+#define PAD_KEYMAP_HORN 58         // horn
+#define PAD_KEYMAP_RECOVERY 59     // KEYMAP_RECOVERY
+
+static void pad_set_scancode(int sc) {
+    if (sc > 0 && sc < 256) {
+        pad_state[sc >> 5] |= (1u << (sc & 0x1F));
+    }
+}
+
+static void pad_press_key(int keycode) {
+    if (keycode >= 0 && keycode < 123) {
+        pad_set_scancode(gScan_code[keycode][0]);
+    }
+}
+
+static void pad_press_action(int action) {
+    pad_press_key(gKey_mapping[action]);
+}
+
+static void pad_recalc(void) {
+    br_uint_32 old[8];
+    memcpy(old, pad_state, sizeof(old));
+    memset(pad_state, 0, sizeof(pad_state));
+    // menus / general
+    if (pad_buttons[SDL_CONTROLLER_BUTTON_A]) {
+        pad_press_key(PAD_KEY_RETURN);
+    }
+    if (pad_buttons[SDL_CONTROLLER_BUTTON_B]) {
+        pad_press_key(PAD_KEY_ESCAPE);
+    }
+    if (pad_buttons[SDL_CONTROLLER_BUTTON_START]) {
+        pad_press_key(PAD_KEY_ESCAPE);
+    }
+    if (pad_buttons[SDL_CONTROLLER_BUTTON_DPAD_UP]) {
+        pad_press_key(PAD_KEY_UP);
+    }
+    if (pad_buttons[SDL_CONTROLLER_BUTTON_DPAD_DOWN]) {
+        pad_press_key(PAD_KEY_DOWN);
+    }
+    if (pad_buttons[SDL_CONTROLLER_BUTTON_DPAD_LEFT]) {
+        pad_press_key(PAD_KEY_LEFT);
+    }
+    if (pad_buttons[SDL_CONTROLLER_BUTTON_DPAD_RIGHT]) {
+        pad_press_key(PAD_KEY_RIGHT);
+    }
+    // driving (follows the game's key mapping)
+    if (pad_axes[SDL_CONTROLLER_AXIS_LEFTX] < -PAD_DEADZONE) {
+        pad_press_action(PAD_KEYMAP_LEFT);
+    }
+    if (pad_axes[SDL_CONTROLLER_AXIS_LEFTX] > PAD_DEADZONE) {
+        pad_press_action(PAD_KEYMAP_RIGHT);
+    }
+    if (pad_axes[SDL_CONTROLLER_AXIS_TRIGGERRIGHT] > PAD_TRIGGER_THRESHOLD) {
+        pad_press_action(PAD_KEYMAP_ACCELERATE);
+    }
+    if (pad_axes[SDL_CONTROLLER_AXIS_TRIGGERLEFT] > PAD_TRIGGER_THRESHOLD) {
+        pad_press_action(PAD_KEYMAP_BRAKE);
+    }
+    if (pad_buttons[SDL_CONTROLLER_BUTTON_X]) {
+        pad_press_action(PAD_KEYMAP_HANDBRAKE);
+    }
+    if (pad_buttons[SDL_CONTROLLER_BUTTON_Y]) {
+        pad_press_action(PAD_KEYMAP_REPAIR);
+    }
+    if (pad_buttons[SDL_CONTROLLER_BUTTON_LEFTSHOULDER]) {
+        pad_press_action(PAD_KEYMAP_COCKPIT);
+    }
+    if (pad_buttons[SDL_CONTROLLER_BUTTON_RIGHTSHOULDER]) {
+        pad_press_action(PAD_KEYMAP_RECOVERY);
+    }
+    if (pad_buttons[SDL_CONTROLLER_BUTTON_BACK]) {
+        pad_press_action(PAD_KEYMAP_MAP);
+    }
+    if (pad_buttons[SDL_CONTROLLER_BUTTON_LEFTSTICK]) {
+        pad_press_action(PAD_KEYMAP_HORN);
+    }
+    if (pad_buttons[SDL_CONTROLLER_BUTTON_RIGHTSTICK]) {
+        pad_press_action(PAD_KEYMAP_PRATCAM);
+    }
+    if (pad_axes[SDL_CONTROLLER_AXIS_RIGHTX] < -PAD_DEADZONE) {
+        pad_press_action(PAD_KEYMAP_LOOK_LEFT);
+    }
+    if (pad_axes[SDL_CONTROLLER_AXIS_RIGHTX] > PAD_DEADZONE) {
+        pad_press_action(PAD_KEYMAP_LOOK_RIGHT);
+    }
+    if (pad_axes[SDL_CONTROLLER_AXIS_RIGHTY] < -PAD_DEADZONE) {
+        pad_press_action(PAD_KEYMAP_LOOK_FORWARD);
+    }
+    if (memcmp(old, pad_state, sizeof(old)) != 0 && gKeyHandler_func != NULL) {
+        gKeyHandler_func();
+    }
+}
+
+static void pad_open_all(void) {
+    int i;
+    for (i = 0; i < SDL2_NumJoysticks(); i++) {
+        if (SDL2_IsGameController(i)) {
+            if (SDL2_GameControllerOpen(i) != NULL) {
+                LOG_INFO2("Opened game controller %d", i);
+            }
+        }
+    }
+}
+
 static void calculate_viewport(int window_width, int window_height) {
     int vp_width, vp_height;
     float target_aspect_ratio;
@@ -164,6 +301,25 @@ static void SDL2_Harness_ProcessWindowMessages(void) {
             gKeyHandler_func();
             break;
 
+        case SDL_CONTROLLERDEVICEADDED:
+            if (SDL2_IsGameController(event.cdevice.which)) {
+                SDL2_GameControllerOpen(event.cdevice.which);
+            }
+            break;
+        case SDL_CONTROLLERBUTTONDOWN:
+        case SDL_CONTROLLERBUTTONUP:
+            if (event.cbutton.button < SDL_CONTROLLER_BUTTON_MAX) {
+                pad_buttons[event.cbutton.button] = (event.type == SDL_CONTROLLERBUTTONDOWN);
+                pad_recalc();
+            }
+            break;
+        case SDL_CONTROLLERAXISMOTION:
+            if (event.caxis.axis < SDL_CONTROLLER_AXIS_MAX) {
+                pad_axes[event.caxis.axis] = event.caxis.value;
+                pad_recalc();
+            }
+            break;
+
         case SDL_WINDOWEVENT:
             if (event.window.event == SDL_WINDOWEVENT_RESIZED) {
                 calculate_viewport(event.window.data1, event.window.data2);
@@ -182,6 +338,9 @@ static void SDL2_Harness_SetKeyHandler(void (*handler_func)(void)) {
 
 static void SDL2_Harness_GetKeyboardState(br_uint_32* buffer) {
     memcpy(buffer, key_state, sizeof(key_state));
+    for (int i = 0; i < 8; i++) {
+        buffer[i] |= pad_state[i];
+    }
 }
 
 static int SDL2_Harness_GetMouseButtons(int* pButton1, int* pButton2) {
@@ -259,6 +418,11 @@ static void SDL2_Harness_CreateWindow(const char* title, int width, int height, 
 
     if (SDL2_Init(SDL_INIT_VIDEO) != 0) {
         LOG_PANIC2("SDL_INIT_VIDEO error: %s", SDL2_GetError());
+    }
+    if (SDL2_Init(SDL_INIT_GAMECONTROLLER) != 0) {
+        LOG_WARN2("SDL_INIT_GAMECONTROLLER error: %s", SDL2_GetError());
+    } else {
+        pad_open_all();
     }
 
     extra_window_flags = SDL_WINDOW_RESIZABLE;
