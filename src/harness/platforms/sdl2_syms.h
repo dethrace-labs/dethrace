@@ -40,6 +40,9 @@
     X(GL_SetSwapInterval, int, (int))                                                   \
     X(GL_SwapWindow, void, (SDL_Window*))                                               \
     X(GetPrefPath, char*, (const char* org, const char* app))                           \
+    X(NumJoysticks, int, (void))                                                        \
+    X(IsGameController, SDL_bool, (int))                                                \
+    X(GameControllerOpen, SDL_GameController*, (int))                                   \
     X(free, void, (void*))
 
 #endif /* sdl2_syms_h */
