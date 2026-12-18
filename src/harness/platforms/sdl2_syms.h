@@ -40,6 +40,8 @@
     X(GL_SetSwapInterval, int, (int))                                                   \
     X(GL_SwapWindow, void, (SDL_Window*))                                               \
     X(GetPrefPath, char*, (const char* org, const char* app))                           \
+    X(DestroyTexture, void, (SDL_Texture*))                                             \
+    X(DestroyRenderer, void, (SDL_Renderer*))                                           \
     X(free, void, (void*))
 
 #endif /* sdl2_syms_h */

@@ -9,6 +9,21 @@
 
 SDL_COMPILE_TIME_ASSERT(sdl2_platform_requires_SDL2, SDL_MAJOR_VERSION == 2);
 
+// Present software-rendered frames from a separate thread (see present_thread_func).
+// Only enabled on Linux: it needs pthreads, and some platforms (e.g. macOS) require
+// rendering to happen on the main thread.
+#ifndef SDL2_THREADED_PRESENT
+#if defined(__linux__)
+#define SDL2_THREADED_PRESENT 1
+#else
+#define SDL2_THREADED_PRESENT 0
+#endif
+#endif
+
+#if SDL2_THREADED_PRESENT
+#include <pthread.h>
+#endif
+
 static SDL_Window* window;
 static SDL_Renderer* renderer;
 static SDL_Texture* screen_texture;
@@ -111,7 +126,14 @@ static int SDL2_Harness_SetWindowPos(void* hWnd, int x, int y, int nWidth, int n
     return 0;
 }
 
+#if SDL2_THREADED_PRESENT
+static void present_thread_stop(void);
+#endif
+
 static void SDL2_Harness_DestroyWindow(void) {
+#if SDL2_THREADED_PRESENT
+    present_thread_stop();
+#endif
     // SDL2_GL_DeleteContext(context);
     if (window != NULL) {
         SDL2_DestroyWindow(window);
@@ -235,6 +257,153 @@ static void limit_fps(void) {
     last_frame_time = SDL2_GetTicks();
 }
 
+#if SDL2_THREADED_PRESENT
+// Threaded present for the software renderer.
+// The main thread only copies the 8-bit frame and the palette into one of two buffers.
+// The 8 -> 32 bit conversion, the texture upload and the (vsync-blocking) present run on
+// a separate thread, so the game can render the next frame in the meantime.
+// The SDL renderer is created and used only by the present thread.
+static pthread_t present_thread;
+static pthread_mutex_t present_mutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t present_cond_work = PTHREAD_COND_INITIALIZER;
+static pthread_cond_t present_cond_taken = PTHREAD_COND_INITIALIZER;
+static int present_running;
+static int present_quit;
+static int present_ready;
+static int present_pending = -1;
+static int present_write_index;
+static int present_width, present_height;
+static uint8_t* present_pixels[2];
+static br_uint_32 present_palette[2][256];
+
+static void* present_thread_func(void* arg) {
+    (void)arg;
+    renderer = SDL2_CreateRenderer(window, -1, SDL_RENDERER_PRESENTVSYNC);
+    if (renderer != NULL) {
+        SDL2_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+        SDL2_RenderSetLogicalSize(renderer, render_width, render_height);
+        screen_texture = SDL2_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, present_width, present_height);
+    }
+    pthread_mutex_lock(&present_mutex);
+    present_ready = (renderer != NULL && screen_texture != NULL) ? 1 : -1;
+    pthread_cond_broadcast(&present_cond_taken);
+    pthread_mutex_unlock(&present_mutex);
+    if (present_ready < 0) {
+        return NULL;
+    }
+
+    for (;;) {
+        int index;
+        int pitch;
+        br_uint_32* dest;
+        const uint8_t* src;
+        const br_uint_32* palette;
+
+        pthread_mutex_lock(&present_mutex);
+        while (present_pending < 0 && !present_quit) {
+            pthread_cond_wait(&present_cond_work, &present_mutex);
+        }
+        if (present_quit) {
+            pthread_mutex_unlock(&present_mutex);
+            break;
+        }
+        index = present_pending;
+        present_pending = -1;
+        pthread_cond_broadcast(&present_cond_taken);
+        pthread_mutex_unlock(&present_mutex);
+
+        src = present_pixels[index];
+        palette = present_palette[index];
+        SDL2_LockTexture(screen_texture, NULL, (void**)&dest, &pitch);
+        for (int y = 0; y < present_height; y++) {
+            br_uint_32* d = (br_uint_32*)((uint8_t*)dest + y * pitch);
+            const uint8_t* s = src + y * present_width;
+            for (int x = 0; x < present_width; x++) {
+                d[x] = palette[s[x]];
+            }
+        }
+        SDL2_UnlockTexture(screen_texture);
+        SDL2_RenderClear(renderer);
+        SDL2_RenderCopy(renderer, screen_texture, NULL, NULL);
+        SDL2_RenderPresent(renderer);
+    }
+    SDL2_DestroyTexture(screen_texture);
+    SDL2_DestroyRenderer(renderer);
+    screen_texture = NULL;
+    renderer = NULL;
+    return NULL;
+}
+
+static void present_thread_start(int width, int height) {
+    present_width = width;
+    present_height = height;
+    present_pixels[0] = calloc(1, (size_t)width * height);
+    present_pixels[1] = calloc(1, (size_t)width * height);
+    if (present_pixels[0] == NULL || present_pixels[1] == NULL) {
+        LOG_PANIC("Failed to allocate present buffers");
+    }
+    present_quit = 0;
+    present_ready = 0;
+    present_pending = -1;
+    present_write_index = 0;
+    if (pthread_create(&present_thread, NULL, present_thread_func, NULL) != 0) {
+        LOG_PANIC("Failed to create present thread");
+    }
+    pthread_mutex_lock(&present_mutex);
+    while (present_ready == 0) {
+        pthread_cond_wait(&present_cond_taken, &present_mutex);
+    }
+    pthread_mutex_unlock(&present_mutex);
+    if (present_ready < 0) {
+        LOG_PANIC2("Failed to create renderer or screen_texture: %s", SDL2_GetError());
+    }
+    present_running = 1;
+}
+
+static void present_thread_stop(void) {
+    if (!present_running) {
+        return;
+    }
+    pthread_mutex_lock(&present_mutex);
+    present_quit = 1;
+    pthread_cond_broadcast(&present_cond_work);
+    pthread_mutex_unlock(&present_mutex);
+    pthread_join(present_thread, NULL);
+    free(present_pixels[0]);
+    free(present_pixels[1]);
+    present_pixels[0] = present_pixels[1] = NULL;
+    present_running = 0;
+}
+
+static void present_thread_submit(br_pixelmap* back_buffer) {
+    uint8_t* dest;
+
+    pthread_mutex_lock(&present_mutex);
+    while (present_pending >= 0) {
+        pthread_cond_wait(&present_cond_taken, &present_mutex);
+    }
+    pthread_mutex_unlock(&present_mutex);
+
+    dest = present_pixels[present_write_index];
+    if (back_buffer->row_bytes == present_width && back_buffer->width == present_width && back_buffer->height == present_height) {
+        memcpy(dest, back_buffer->pixels, (size_t)present_width * present_height);
+    } else {
+        int w = back_buffer->width < present_width ? back_buffer->width : present_width;
+        int h = back_buffer->height < present_height ? back_buffer->height : present_height;
+        for (int y = 0; y < h; y++) {
+            memcpy(dest + y * present_width, (uint8_t*)back_buffer->pixels + y * back_buffer->row_bytes, w);
+        }
+    }
+    memcpy(present_palette[present_write_index], converted_palette, sizeof(converted_palette));
+
+    pthread_mutex_lock(&present_mutex);
+    present_pending = present_write_index;
+    pthread_cond_signal(&present_cond_work);
+    pthread_mutex_unlock(&present_mutex);
+    present_write_index ^= 1;
+}
+#endif
+
 static int SDL2_Harness_ShowErrorMessage(char* title, char* message) {
     fprintf(stderr, "%s", message);
     SDL2_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, message, window);
@@ -305,6 +474,9 @@ static void SDL2_Harness_CreateWindow(const char* title, int width, int height, 
             LOG_PANIC2("Failed to create window: %s", SDL2_GetError());
         }
 
+#if SDL2_THREADED_PRESENT
+        present_thread_start(width, height);
+#else
         renderer = SDL2_CreateRenderer(window, -1, SDL_RENDERER_PRESENTVSYNC);
         if (renderer == NULL) {
             LOG_PANIC2("Failed to create renderer: %s", SDL2_GetError());
@@ -321,6 +493,7 @@ static void SDL2_Harness_CreateWindow(const char* title, int width, int height, 
             }
             LOG_PANIC2("Failed to create screen_texture: %s", SDL2_GetError());
         }
+#endif
     }
 
     SDL2_ShowCursor(SDL_DISABLE);
@@ -332,16 +505,21 @@ static void SDL2_Harness_CreateWindow(const char* title, int width, int height, 
 }
 
 static void SDL2_Harness_Swap(br_pixelmap* back_buffer) {
+#if !SDL2_THREADED_PRESENT
     int i;
     int dest_pitch;
     uint8_t* src_pixels;
     br_uint_32* dest_pixels;
+#endif
 
     SDL2_Harness_ProcessWindowMessages();
 
     if (gl_context != NULL) {
         SDL2_GL_SwapWindow(window);
     } else {
+#if SDL2_THREADED_PRESENT
+        present_thread_submit(back_buffer);
+#else
         src_pixels = back_buffer->pixels;
 
         SDL2_LockTexture(screen_texture, NULL, (void**)&dest_pixels, &dest_pitch);
@@ -354,6 +532,7 @@ static void SDL2_Harness_Swap(br_pixelmap* back_buffer) {
         SDL2_RenderClear(renderer);
         SDL2_RenderCopy(renderer, screen_texture, NULL, NULL);
         SDL2_RenderPresent(renderer);
+#endif
         last_screen_src = back_buffer;
     }
 
