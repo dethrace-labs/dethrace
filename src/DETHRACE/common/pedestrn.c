@@ -1083,7 +1083,7 @@ void MungePedestrianFrames(tPedestrian_data* pPedestrian) {
                     }
                 }
             }
-            if (pPedestrian->current_frame >= the_sequence->looping_frame_start + number_of_frames) {
+            if (DR_FF(the_sequence->looping_frame_start + number_of_frames) <= pPedestrian->current_frame) {
                 pPedestrian->current_frame = the_sequence->looping_frame_start;
             }
         }
