@@ -182,7 +182,7 @@ void ReinitialiseForwardCamera(void) {
                 BrDegreeToAngle(gProgram_state.current_car.head_right_angle));
             break;
 
-        DETHRACE_DEFAULT_BREAK
+            DETHRACE_DEFAULT_BREAK
         }
         gCamera->t.t.mat.m[3][0] = gProgram_state.current_car.driver_x_offset;
         gCamera->t.t.mat.m[3][1] = gProgram_state.current_car.driver_y_offset;
@@ -572,7 +572,18 @@ void InitialiseApplication(int pArgc, char** pArgv) {
 
     gProgram_state.sausage_eater_mode = gSausage_override;
 
+#ifdef DETHRACE_FIX_BUGS
+    if (harness_game_config.gore_check) {
+        gProgram_state.sausage_eater_mode = gSausage_override ? 1 : (PDGetGorePassword() ? 0 : 1);
+        PDDisplayGoreworthiness(!gProgram_state.sausage_eater_mode);
+    }
+#endif
+
     MAMSInitMem();
+
+    // only in DOS build:
+    // PrintMemoryDump(gSausage_override, *pArgv);
+
     if (gAustere_override || PDDoWeLeadAnAustereExistance() != 0) {
         gAusterity_mode = 1;
     } else {
