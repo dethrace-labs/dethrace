@@ -47,6 +47,11 @@ DefaultGame = c1
 ; Enabling this runs physics every frame, smoothing movement out
 PhysicsPerFrame = 1
 
+; Maximum number of pedestrians drawn per frame (original: 100). Clamped to 100..10000.
+; All pedestrians in a large area around the camera, including those behind it, count towards this limit.
+; Once it is reached, the remaining pedestrians are not drawn (but can still be hit).
+MaxVisiblePedestrians = 100
+
 [Games]
 c1 = /opt/carma/c1
 c1demo = /opt/carma/c1demo
