@@ -668,8 +668,7 @@ void InitialiseApplication(int pArgc, char** pArgv) {
     InitSkids();
     InitPeds();
 #ifdef DETHRACE_FIX_BUGS
-    gLollipops_capacity = harness_game_config.max_visible_pedestrians;
-    gLollipops = BrMemAllocate(gLollipops_capacity * sizeof(*gLollipops), kMem_misc);
+    gLollipops = BrMemAllocate(LOLLIPOPS_CAPACITY * sizeof(*gLollipops), kMem_misc);
 #endif
     gProgram_state.track_spec.the_actor = NULL;
     gCD_is_in_drive = TestForOriginalCarmaCDinDrive();
