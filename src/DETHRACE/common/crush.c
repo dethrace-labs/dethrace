@@ -184,7 +184,7 @@ void CrushModelPoint(tCar_spec* pCar, int pModel_index, br_model* pModel, int pC
 #define FOLD_FACTOR(f) ((f) > 128 ? 2.0 - (unsigned int)(f) / 128.0 : (unsigned int)(f) / 128.0)
     // Keep the fold factor in the sign condition to preserve the retail behavior.
 #define CRUSH_SIGN(p, amount, factor) \
-    ((((int)(VECTOR_SUM(p) * 63.0f) & 1) * (factor) != 0.0) ? (amount) : -(amount))
+    ((((int)((DR_FF((p)->v[2]) + (p)->v[1] + (p)->v[0]) * 63.0f) & 1) * (factor) != 0.0) ? (amount) : -(amount))
 
     pipe_vertex_count = 0;
     if (gNet_mode == eNet_mode_host && pCar->car_model_actors[pModel_index].min_distance_squared == 0.0f) {
@@ -196,15 +196,14 @@ void CrushModelPoint(tCar_spec* pCar, int pModel_index, br_model* pModel, int pC
     working_limit_deviant = pCrush_data->limit_deviant * gCar_crush_limit_deviant;
     working_split_chance = pCrush_data->split_chance * gCar_crush_split_chance;
     min_y_fold_down = pCrush_data->min_y_fold_down;
-    the_crush_point = pCrush_data->crush_points;
-    the_crush_point += pCrush_point_index;
+    the_crush_point = &pCrush_data->crush_points[pCrush_point_index];
     if (the_crush_point->vertex_index < 0 || pModel->nvertices <= the_crush_point->vertex_index) {
         return;
     }
     target_point = &pModel->vertices[the_crush_point->vertex_index].p;
-    old_vector = *target_point;
+    BrVector3Copy(&old_vector, target_point);
     for (j = 0; j < 3; j++) {
-        pEnergy_vector->v[j] = SRandomPosNeg(working_wibble * total_energy) + pEnergy_vector->v[j];
+        pEnergy_vector->v[j] = SRandomPosNeg(DR_FF(working_wibble) * total_energy) + pEnergy_vector->v[j];
         random_range = (the_crush_point->limits_pos.v[j] - the_crush_point->limits_neg.v[j]) * working_limit_deviant;
         if (pEnergy_vector->v[j] < 0.0f) {
             softnesss.v[j] = the_crush_point->softness_neg.v[j];
@@ -246,7 +245,7 @@ void CrushModelPoint(tCar_spec* pCar, int pModel_index, br_model* pModel, int pC
             return;
         }
         target_point = &pModel->vertices[neighbour_index].p;
-        old_vector = *target_point;
+        BrVector3Copy(&old_vector, target_point);
         for (k = 0; k < 3; k++) {
             target_point->v[k] += (1.0 - (unsigned int)the_neighbour->factor / 256.0) * movement.v[k];
 
@@ -262,7 +261,6 @@ void CrushModelPoint(tCar_spec* pCar, int pModel_index, br_model* pModel, int pC
     if (IsActionReplayAvailable() && pipe_vertex_count) {
         PipeSingleModelGeometry(pCar->car_ID, pModel_index, pipe_vertex_count, pipe_array);
     }
-
 #undef CRUSH_SIGN
 #undef FOLD_FACTOR
 #undef VECTOR_SUM
