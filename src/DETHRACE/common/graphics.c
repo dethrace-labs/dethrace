@@ -1098,44 +1098,42 @@ void CalculateWobblitude(tU32 pThe_time) {
     double mod_angle;
     double cosine_over_angle;
 
-    if (gProgram_state.new_view != eView_undefined) {
-        return;
-    }
-    gScreen_wobble_x = 0;
-    gScreen_wobble_y = 0;
-    for (i = 0; i < COUNT_OF(gWobble_array); i++) {
-        if (gWobble_array[i].time_started != 0) {
-            time_going = pThe_time - gWobble_array[i].time_started;
-            if (time_going > 1000) {
-                gWobble_array[i].time_started = 0;
-            } else {
-                mod_angle = fmod(time_going / gWobble_array[i].period, TAU);
-                if (mod_angle > DR_3PI_OVER_2) {
-                    cosine_over_angle = gCosine_array[(unsigned int)((TAU - mod_angle) / DR_PI * 128.0)];
-                } else if (mod_angle > DR_PI) {
-                    cosine_over_angle = -gCosine_array[(unsigned int)((mod_angle - DR_PI) / DR_PI * 128.0)];
-                } else if (mod_angle > DR_PI_OVER_2) {
-                    cosine_over_angle = -gCosine_array[(unsigned int)((DR_PI - mod_angle) / DR_PI * 128.0)];
+    if (gProgram_state.new_view == eView_undefined) {
+        gScreen_wobble_x = 0;
+        gScreen_wobble_y = 0;
+        for (i = 0; i < COUNT_OF(gWobble_array); i++) {
+            if (gWobble_array[i].time_started != 0) {
+                time_going = pThe_time - gWobble_array[i].time_started;
+                if (time_going > 1000) {
+                    gWobble_array[i].time_started = 0;
                 } else {
-                    cosine_over_angle = gCosine_array[(unsigned int)(mod_angle / DR_PI * 128.0)];
+                    angle = (pThe_time - gWobble_array[i].time_started) / gWobble_array[i].period;
+                    mod_angle = fmod(angle, TAU);
+                    cosine_over_angle = (mod_angle > DR_3PI_OVER_2
+                                             ? gCosine_array[(unsigned int)((TAU - mod_angle) / DR_PI * 128.0)]
+                                             : (mod_angle > DR_PI
+                                                 ? -gCosine_array[(unsigned int)((mod_angle - DR_PI) / DR_PI * 128.0)]
+                                                 : (mod_angle > DR_PI / 2.0
+                                                     ? -gCosine_array[(unsigned int)((DR_PI - mod_angle) / DR_PI * 128.0)]
+                                                     : gCosine_array[(unsigned int)(mod_angle / DR_PI * 128.0)])))
+                        / ((double)(pThe_time - gWobble_array[i].time_started) * 0.0035 + 1.0);
+                    gScreen_wobble_x = (gWobble_array[i].amplitude_x * cosine_over_angle + gScreen_wobble_x);
+                    gScreen_wobble_y = (gWobble_array[i].amplitude_y * cosine_over_angle + gScreen_wobble_y);
                 }
-                angle = cosine_over_angle / ((double)(pThe_time - gWobble_array[i].time_started) * 0.0035f + 1.0f);
-                gScreen_wobble_x = (gWobble_array[i].amplitude_x * angle + gScreen_wobble_x);
-                gScreen_wobble_y = (gWobble_array[i].amplitude_y * angle + gScreen_wobble_y);
             }
         }
+        if (gScreen_wobble_x > gCurrent_graf_data->cock_margin_x) {
+            gScreen_wobble_x = gCurrent_graf_data->cock_margin_x;
+        } else if (gScreen_wobble_x < -gCurrent_graf_data->cock_margin_x) {
+            gScreen_wobble_x = -gCurrent_graf_data->cock_margin_x;
+        }
+        if (gScreen_wobble_y > gCurrent_graf_data->cock_margin_y) {
+            gScreen_wobble_y = gCurrent_graf_data->cock_margin_y;
+        } else if (gScreen_wobble_y < -gCurrent_graf_data->cock_margin_y) {
+            gScreen_wobble_y = -gCurrent_graf_data->cock_margin_y;
+        }
+        PipeSingleScreenShake(gScreen_wobble_x, gScreen_wobble_y);
     }
-    if (gScreen_wobble_x > gCurrent_graf_data->cock_margin_x) {
-        gScreen_wobble_x = gCurrent_graf_data->cock_margin_x;
-    } else if (gScreen_wobble_x < -gCurrent_graf_data->cock_margin_x) {
-        gScreen_wobble_x = -gCurrent_graf_data->cock_margin_x;
-    }
-    if (gScreen_wobble_y > gCurrent_graf_data->cock_margin_y) {
-        gScreen_wobble_y = gCurrent_graf_data->cock_margin_y;
-    } else if (gScreen_wobble_y < -gCurrent_graf_data->cock_margin_y) {
-        gScreen_wobble_y = -gCurrent_graf_data->cock_margin_y;
-    }
-    PipeSingleScreenShake(gScreen_wobble_x, gScreen_wobble_y);
 }
 
 // IDA: void __usercall CalculateConcussion(tU32 pThe_time@<EAX>)
