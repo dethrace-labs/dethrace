@@ -2036,7 +2036,7 @@ void PollCarControls(tU32 pTime_difference) {
         }
 #ifdef DETHRACE_FIX_BUGS
         // Added by dethrace: analog steering and pedals from a gamepad
-        PDGamepadSetCarControls(&joystick, &keys);
+        PDGamepadSetCarControls(&joystick, &keys, pTime_difference, (float)BrVector3Length(&gProgram_state.current_car.v));
 #endif
         c->keys = keys;
         c->joystick = joystick;
@@ -2052,10 +2052,12 @@ void PollCameraControls(tU32 pTime_difference) {
     int swirl_mode;
     int up_and_down_mode;
     int going_up;
+    float camera_speed_scale;
     // GLOBAL: CARM95 0x51cf54
     static int last_swirl_mode = 0;
 
     flag = 0;
+    camera_speed_scale = PDGamepadCameraSpeedScale();
     swirl_mode = gRace_finished && !gAction_replay_mode && (&gProgram_state.current_car == gCar_to_view || gCar_to_view->knackered);
     up_and_down_mode = swirl_mode && !gCamera_has_collided;
     going_up = gCamera_zoom > 1.0f;
@@ -2100,13 +2102,13 @@ void PollCameraControls(tU32 pTime_difference) {
 
         if ((gCamera_sign ? left : right)) {
             if (!gCamera_reset) {
-                gCamera_yaw += BrDegreeToAngle(pTime_difference * 0.05f);
+                gCamera_yaw += BrDegreeToAngle(pTime_difference * 0.05f * camera_speed_scale);
             }
             flag = 1;
         }
         if ((gCamera_sign ? right : left)) {
             if (!gCamera_reset) {
-                gCamera_yaw -= BrDegreeToAngle(pTime_difference * 0.05f);
+                gCamera_yaw -= BrDegreeToAngle(pTime_difference * 0.05f * camera_speed_scale);
             }
             if (flag) {
                 gCamera_yaw = 0;

@@ -67,7 +67,8 @@ void PDSetKeyArray(int* pKeys, int pMark);
 
 // Added by dethrace: gamepad support (pc-all/allgamepad.c)
 void PDGamepadSetKeyArray(int* pKeys, int pMark);
-void PDGamepadSetCarControls(tJoystick* pJoystick, tCar_controls* pKeys);
+void PDGamepadSetCarControls(tJoystick* pJoystick, tCar_controls* pKeys, tU32 pTime_difference, float pSpeed);
+float PDGamepadCameraSpeedScale(void);
 typedef enum tGamepad_rumble {
     eGamepad_rumble_pedestrian,
     eGamepad_rumble_car

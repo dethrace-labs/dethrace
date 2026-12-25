@@ -11,20 +11,40 @@
 
 #include "constants.h"
 #include "globvars.h"
+#include "globvrkm.h"
 #include "harness/config.h"
 #include "harness/hooks.h"
 #include "harness/trace.h"
 #include "input.h"
 #include "pd/sys.h"
+#include <math.h>
 
 #define GAMEPAD_STICK_PRESS 0.6f
 #define GAMEPAD_TRIGGER_PRESS 0.5f
 #define GAMEPAD_TRIGGER_THRESHOLD 0.05f
 #define GAMEPAD_MAX_KEYS 32
+#define GAMEPAD_STEER_SMOOTH_TIME 0.15f
+#define GAMEPAD_STEER_SPEED_SMOOTH_TIME 0.003f
+#define GAMEPAD_STEER_RELEASE_SMOOTH_TIME 0.08f
+#define GAMEPAD_STEER_RELEASE_SPEED_SMOOTH_TIME 0.0015f
+#define GAMEPAD_STEER_SPEED_CURVE 80.f
+#define GAMEPAD_STEER_SPEED_MAX 120.f
+#define GAMEPAD_STEER_MIN_OUTPUT 0.01f
+#define GAMEPAD_CAMERA_STICK_THRESHOLD 0.25f
+#define GAMEPAD_CAMERA_STICK_RELEASE 0.15f
+#define GAMEPAD_CAMERA_AXIS_DEADZONE 0.15f
+#define GAMEPAD_CAMERA_SPEED_MULTIPLIER 2.5f
 
 static tHarness_gamepad_state gGamepad;
 static int gGamepad_debug = -1;
 static tHarness_gamepad_state gGamepad_previous;
+static float gGamepad_steer;
+static int gGamepad_steer_active;
+static int gGamepad_orbit_direction;
+static int gGamepad_orbit_active;
+
+static int GamepadActionHeld(const tHarness_gamepad_state* pState, tHarness_gamepad_action pAction);
+static void GamepadPressKey(int* pKeys, int pMark, int pKey);
 // Keys set from the gamepad during the last poll, released again once the gamepad lets go of them
 static int gGamepad_keys[GAMEPAD_MAX_KEYS];
 static int gGamepad_key_count;
@@ -43,10 +63,56 @@ static const struct {
     { eGamepad_action_cockpit, KEYMAP_COCKPIT },
     { eGamepad_action_map, KEYMAP_MAP },
     { eGamepad_action_menu, KEYMAP_ESCAPE },
-    { eGamepad_action_look_left, KEYMAP_LOOK_LEFT },
-    { eGamepad_action_look_forward, KEYMAP_LOOK_FORWARD },
-    { eGamepad_action_look_right, KEYMAP_LOOK_RIGHT },
 };
+
+static void GamepadLookKeys(int* pKeys, int pMark) {
+    int direction;
+    float threshold;
+
+    if (gMap_mode) {
+        return;
+    }
+    if (gProgram_state.cockpit_on) {
+        if (GamepadActionHeld(&gGamepad, eGamepad_action_look_left)) {
+            GamepadPressKey(pKeys, pMark, gKey_mapping[KEYMAP_LOOK_LEFT]);
+        }
+        if (GamepadActionHeld(&gGamepad, eGamepad_action_look_forward)) {
+            GamepadPressKey(pKeys, pMark, gKey_mapping[KEYMAP_LOOK_FORWARD]);
+        }
+        if (GamepadActionHeld(&gGamepad, eGamepad_action_look_right)) {
+            GamepadPressKey(pKeys, pMark, gKey_mapping[KEYMAP_LOOK_RIGHT]);
+        }
+        gGamepad_orbit_direction = 0;
+        gGamepad_orbit_active = 0;
+        return;
+    }
+
+    // Chase camera: swing with the move-left/right actions (inverted so right stick right
+    // swings the view right); holding both recentres it behind the car.
+    threshold = gGamepad_orbit_direction == 0 ? GAMEPAD_CAMERA_STICK_THRESHOLD : GAMEPAD_CAMERA_STICK_RELEASE;
+    if (gGamepad.right_x < -threshold) {
+        direction = -1;
+    } else if (gGamepad.right_x > threshold) {
+        direction = 1;
+    } else {
+        direction = 0;
+    }
+    if (direction < 0) {
+        GamepadPressKey(pKeys, pMark, gKey_mapping[KEYMAP_MOVE_RIGHT]);
+        gGamepad_orbit_active = 1;
+    } else if (direction > 0) {
+        GamepadPressKey(pKeys, pMark, gKey_mapping[KEYMAP_MOVE_LEFT]);
+        gGamepad_orbit_active = 1;
+    } else if (gGamepad_orbit_active) {
+        if (gCamera_yaw == 0) {
+            gGamepad_orbit_active = 0;
+        } else {
+            GamepadPressKey(pKeys, pMark, gKey_mapping[KEYMAP_MOVE_LEFT]);
+            GamepadPressKey(pKeys, pMark, gKey_mapping[KEYMAP_MOVE_RIGHT]);
+        }
+    }
+    gGamepad_orbit_direction = direction;
+}
 
 static int GamepadInputHeld(const tHarness_gamepad_state* pState, int pInput) {
     switch (pInput) {
@@ -109,6 +175,7 @@ static void GamepadRaceKeys(int* pKeys, int pMark) {
     if (GamepadActionHeld(&gGamepad, eGamepad_action_pratcam)) {
         GamepadPressKey(pKeys, pMark, gKey_mapping[KEYMAP_PRATCAM]);
     }
+    GamepadLookKeys(pKeys, pMark);
 }
 
 static void GamepadMenuKeys(int* pKeys, int pMark) {
@@ -185,32 +252,100 @@ static float GamepadAxis(tHarness_gamepad_axis pAxis) {
     }
 }
 
+float PDGamepadCameraSpeedScale(void) {
+    float x;
+
+    if (!harness_game_config.gamepad || gHarness_platform.GetGamepadState == NULL) {
+        return 1.f;
+    }
+    gHarness_platform.GetGamepadState(&gGamepad);
+    if (!gGamepad.connected || !gProgram_state.racing || gMap_mode || gProgram_state.cockpit_on) {
+        return 1.f;
+    }
+    x = fabsf(gGamepad.right_x);
+    if (x <= GAMEPAD_CAMERA_AXIS_DEADZONE) {
+        return 1.f;
+    }
+    x = (x - GAMEPAD_CAMERA_AXIS_DEADZONE) / (1.f - GAMEPAD_CAMERA_AXIS_DEADZONE);
+    if (x > 1.f) {
+        x = 1.f;
+    }
+    return 1.f + (GAMEPAD_CAMERA_SPEED_MULTIPLIER - 1.f) * x;
+}
+
 // Analog steering and pedals, applied over the keyboard's car controls unless the keyboard steers
 // or pedals itself. Values as the original joystick code produced them (car.c, ControlCar*).
-void PDGamepadSetCarControls(tJoystick* pJoystick, tCar_controls* pKeys) {
+void PDGamepadSetCarControls(tJoystick* pJoystick, tCar_controls* pKeys, tU32 pTime_difference, float pSpeed) {
     const tHarness_gamepad_config* config = &harness_game_config.gamepad_config;
     float steer;
+    float target;
+    float steer_gamma;
+    float smooth_time;
+    float dt;
+    float alpha;
     float throttle;
     float brake;
 
     if (!harness_game_config.gamepad || !gGamepad.connected) {
+        gGamepad_steer = 0.f;
+        gGamepad_steer_active = 0;
         return;
     }
     if (config->steer != eGamepad_axis_none && !pKeys->left && !pKeys->right) {
+        if (pSpeed < 0.f) {
+            pSpeed = 0.f;
+        } else if (pSpeed > GAMEPAD_STEER_SPEED_MAX) {
+            pSpeed = GAMEPAD_STEER_SPEED_MAX;
+        }
+        steer_gamma = 1.f + pSpeed / GAMEPAD_STEER_SPEED_CURVE;
         steer = GamepadAxis(config->steer);
-        if (fabsf(steer) < config->deadzone) {
-            steer = 0.f;
-        } else {
+        target = 0.f;
+        if (fabsf(steer) >= config->deadzone) {
             steer = (steer - (steer > 0.f ? config->deadzone : -config->deadzone)) / (1.f - config->deadzone);
+            if (steer > 1.f) {
+                steer = 1.f;
+            } else if (steer < -1.f) {
+                steer = -1.f;
+            }
+            target = powf(fabsf(steer), steer_gamma);
+            if (steer < 0.f) {
+                target = -target;
+            }
         }
-        if (steer < 0.f) {
-            pJoystick->left = (tS32)(-steer * 65535.f);
-            pJoystick->right = -1;
+        dt = pTime_difference * 0.001f;
+        if (dt > 0.25f) {
+            dt = 0.25f;
+        }
+        if (target == 0.f
+            || (gGamepad_steer != 0.f && target * gGamepad_steer <= 0.f)
+            || fabsf(target) < fabsf(gGamepad_steer)) {
+            smooth_time = GAMEPAD_STEER_RELEASE_SMOOTH_TIME + pSpeed * GAMEPAD_STEER_RELEASE_SPEED_SMOOTH_TIME;
         } else {
-            // 0 when centred: straight ahead, like a joystick at rest
-            pJoystick->left = -1;
-            pJoystick->right = (tS32)(steer * 65535.f);
+            smooth_time = GAMEPAD_STEER_SMOOTH_TIME + pSpeed * GAMEPAD_STEER_SPEED_SMOOTH_TIME;
         }
+        alpha = dt > 0.f ? 1.f - expf(-dt / smooth_time) : 0.f;
+        gGamepad_steer += (target - gGamepad_steer) * alpha;
+        if (target == 0.f && fabsf(gGamepad_steer) < GAMEPAD_STEER_MIN_OUTPUT) {
+            gGamepad_steer = 0.f;
+        }
+        if (gGamepad_steer < -GAMEPAD_STEER_MIN_OUTPUT) {
+            pJoystick->left = (tS32)(-gGamepad_steer * 65535.f);
+            pJoystick->right = -1;
+            gGamepad_steer_active = 1;
+        } else if (gGamepad_steer > GAMEPAD_STEER_MIN_OUTPUT) {
+            pJoystick->left = -1;
+            pJoystick->right = (tS32)(gGamepad_steer * 65535.f);
+            gGamepad_steer_active = 1;
+        } else if (gGamepad_steer_active) {
+            // stick returned to the centre: straighten the wheels once
+            pJoystick->left = -1;
+            pJoystick->right = 0;
+            gGamepad_steer_active = 0;
+        }
+    } else {
+        // keyboard / d-pad steering takes priority
+        gGamepad_steer = 0.f;
+        gGamepad_steer_active = 0;
     }
     throttle = GamepadAxis(config->throttle);
     if (!pKeys->acc && throttle > GAMEPAD_TRIGGER_THRESHOLD) {

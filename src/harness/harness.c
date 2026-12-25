@@ -506,7 +506,7 @@ static void Harness_DefaultGamepadConfig(void) {
     c->steer = eGamepad_axis_left_x;
     c->throttle = eGamepad_axis_right_trigger;
     c->brake = eGamepad_axis_left_trigger;
-    c->deadzone = 0.2f;
+    c->deadzone = 0.15f;
     c->rumble = 1;
     c->rumble_pedestrian = 0.35f;
     c->rumble_car = 1.0f;
