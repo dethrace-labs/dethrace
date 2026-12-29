@@ -349,8 +349,9 @@ void PDShutdownSystem(void) {
 }
 
 // IDA: void __cdecl PDSaveOriginalPalette()
+// FUNCTION: CARM95 0x004a7097
 void PDSaveOriginalPalette(void) {
-    NOT_IMPLEMENTED();
+    // empty function
 }
 
 // IDA: void __cdecl PDRevertPalette()
@@ -614,7 +615,7 @@ void BRenderFailureFunc(char* msg) {
     dr_dprintf("*******************************************************************************");
     dr_dprintf("BRender FAILURE: '%s'", msg);
     dr_dprintf("*******************************************************************************");
-    LOG_PANIC(msg);
+    Win32FatalError("BRender error detected:", msg);
 }
 
 // IDA: void __cdecl PDInstallErrorHandlers()
