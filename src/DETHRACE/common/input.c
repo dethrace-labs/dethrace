@@ -629,7 +629,7 @@ void ChangeTextTo(int pXcoord, int pYcoord, char* pNew_str, char* pOld_str) {
                 if (new_char == ' ') {
                     let->letters[0] = new_char;
                 }
-                let->current_offset = let->number_of_letters * gCurrent_graf_data->save_slot_letter_height;
+                let->current_offset = ((tRolling_letter*)DR_FF_PTR(let))->number_of_letters * gCurrent_graf_data->save_slot_letter_height;
                 let->rolling_type = new_type;
             }
         }

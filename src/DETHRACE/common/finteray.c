@@ -1081,17 +1081,17 @@ void ClipToPlaneLE(br_vector3* p, int* nv, int i, br_scalar limit) {
     last_vertex = *nv - 1;
     j = 0;
     for (vertex = 0; *nv > vertex; ++vertex) {
-        if ((p[vertex].v[i] > limit) != (p[last_vertex].v[i] > limit)) {
+        if ((p[vertex].v[i] > limit) ^ (p[last_vertex].v[i] > limit)) {
             for (k = 0; k < 3; ++k) {
                 if (k == i) {
                     continue;
                 }
-                p2[j].v[k] = (p[vertex].v[k] - p[last_vertex].v[k])
+                p2[j].v[DR_FF(k)] = (p[vertex].v[k] - p[last_vertex].v[k])
                         * (limit - p[last_vertex].v[i])
                         / (p[vertex].v[i] - p[last_vertex].v[i])
                     + p[last_vertex].v[k];
             }
-            p2[j++].v[i] = limit;
+            p2[j++].v[DR_FF(i)] = limit;
         }
         if (p[vertex].v[i] <= limit) {
             BrVector3Copy(&p2[j], &p[vertex]);
@@ -1250,13 +1250,12 @@ int SphereBoxIntersection(br_bounds* pB, br_vector3* pC, br_scalar pR_squared, b
     d = 0.f;
     for (i = 0; i < 3; i++) {
         if (pC->v[i] > pB->min.v[i]) {
-            hit_point.v[i] = pB->max.v[i] < pC->v[i] ? pB->max.v[i] : pC->v[i];
+            pHit_point->v[i] = pB->max.v[i] < pC->v[i] ? pB->max.v[i] : pC->v[i];
         } else {
-            hit_point.v[i] = pB->min.v[i];
+            pHit_point->v[i] = pB->min.v[i];
         }
-        d += (pC->v[i] - hit_point.v[i]) * (pC->v[i] - hit_point.v[i]);
+        d += (pC->v[i] - pHit_point->v[i]) * (pC->v[i] - pHit_point->v[i]);
     }
-    BrVector3Copy(pHit_point, &hit_point);
     return (pR_squared + 0.f) >= d;
 }
 

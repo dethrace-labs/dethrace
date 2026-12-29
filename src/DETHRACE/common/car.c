@@ -788,8 +788,8 @@ void GetFacesInBox(tCollision_info* c) {
     if (c->driver == eDriver_local_human
         && c->water_d != 10000.f
         && gDouble_pling_water
-        && (c->bounds_world_space.max.v[1] * c->water_normal.v[1]
-               + c->bounds_world_space.max.v[2] * c->water_normal.v[2])
+        && ((c->bounds_world_space.max.v[2] + 0.0f) * c->water_normal.v[2]
+               + c->water_normal.v[1] * c->bounds_world_space.max.v[1])
                 + (c->water_normal.v[0] + 0.0f) * c->bounds_world_space.max.v[0] - c->water_d
             <= 0.f) {
         gInTheSea = 1;
@@ -801,7 +801,7 @@ void GetFacesInBox(tCollision_info* c) {
             BrVector3Negate(&c->water_normal, &c->water_normal);
         }
         c->water_d = gPling_face->v[0].v[2] * c->water_normal.v[2]
-            + gPling_face->v[0].v[1] * c->water_normal.v[1]
+            + DR_FF(gPling_face->v[0].v[1]) * c->water_normal.v[1]
             + gPling_face->v[0].v[0] * c->water_normal.v[0];
         if (c->driver == eDriver_local_human) {
             if (gPling_face->material->identifier[1] == '!') {
@@ -2065,7 +2065,7 @@ void SteeringSelfCentre(tCar_spec* c, br_scalar dt, br_vector3* n) {
             return;
         }
     }
-    ts = -((c->omega.v[1] * n->v[1] + c->omega.v[2] * n->v[2] + c->omega.v[0] * n->v[0]) * (dt / (c->wpos[0].v[2] - c->wpos[2].v[2])));
+    ts = -(BrVector3Dot(&c->omega, n) * (dt / (c->wpos[0].v[2] - c->wpos[2].v[2])));
     ts2 = -(c->curvature * dt);
     if (fabs(ts) < fabs(ts2) || (ts2 * ts < 0.0f)) {
         ts = ts2;
@@ -4358,7 +4358,7 @@ void SetAmbientPratCam(tCar_spec* pCar) {
         ChangeAmbientPratcam(kPratcam_spinning_medium);
     } else if (pCar->car_master_actor->t.t.mat.m[1][1] < 0.1f) {
         ChangeAmbientPratcam(kPratcam_upside_down);
-    } else if (abs_vcs_y > abs_vcs_z && abs_vcs_y > abs_vcs_x && vcs_y < -.004f) {
+    } else if (DR_FF(abs_vcs_y) > abs_vcs_z && abs_vcs_y > abs_vcs_x && vcs_y < -.004f) {
         ChangeAmbientPratcam(kPratcam_falling);
     } else if (the_time - last_time_on_ground > 500) {
         ChangeAmbientPratcam(kPratcam_flying);
