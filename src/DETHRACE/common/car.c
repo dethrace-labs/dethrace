@@ -1359,7 +1359,7 @@ void ApplyPhysicsToCars(tU32 last_frame_time, tU32 pTime_difference) {
                 if (car->dt < gDt - 0.0001) {
                     if (gNet_mode != eNet_mode_host) {
                         for (dam_index = 0; dam_index < COUNT_OF(car->damage_units); dam_index++) {
-                            if (car->damage_units[dam_index].damage_level < car->message.damage[dam_index]) {
+                            if (car->damage_units[DR_FF(dam_index)].damage_level < car->message.damage[dam_index]) {
                                 car->dt = -1.f;
                                 break;
                             }
@@ -1763,14 +1763,14 @@ void ControlCar4(tCar_spec* c, br_scalar dt) {
             c->turn_speed = 0.f;
         }
         if (c->velocity_car_space.v[2] > 0.f) {
-            c->turn_speed += dt * 0.01f / (PHYSICS_STEP_TIME / 1000.0f) / 2.f * 2.f;
-        } else if ((c->curvature >= 0.f && c->omega.v[1] >= -.001f) || c->turn_speed != 0.f) {
-            c->turn_speed += dt / (PHYSICS_STEP_TIME / 1000.0f) * (0.05f / (BrVector3Length(&c->v) + 5.f)) / 2.f * .5f;
-        } else {
-            c->turn_speed = dt / (PHYSICS_STEP_TIME / 1000.0f) * (.05f / (BrVector3Length(&c->v) + 5.f)) * 4.f / 2.f * .5f;
-            if (c->omega.v[1] < -.01f) {
-                c->turn_speed -= dt * .01f / (PHYSICS_STEP_TIME / 1000.f) / 2.f * c->omega.v[1] * 2.f;
+            c->turn_speed += dt * 0.01 / (PHYSICS_STEP_TIME / 1000.0) / 2.0 * 2.0;
+        } else if ((c->curvature < 0.f || c->omega.v[1] < -.001) && c->turn_speed == 0.f) {
+            c->turn_speed = dt / (PHYSICS_STEP_TIME / 1000.0f) * (.05f / (BrVector3Length(&c->v) + 5.f)) * 4.f / 2.f * .5;
+            if (c->omega.v[1] < -.01) {
+                c->turn_speed -= dt * .01 / (PHYSICS_STEP_TIME / 1000.0) / 2.0 * c->omega.v[1] * 2.0;
             }
+        } else {
+            c->turn_speed += dt / (PHYSICS_STEP_TIME / 1000.0f) * (0.05f / (BrVector3Length(&c->v) + 5.f)) / 2.f * .5;
         }
     }
     if (c->keys.right) {
@@ -1778,26 +1778,28 @@ void ControlCar4(tCar_spec* c, br_scalar dt) {
             c->turn_speed = 0.f;
         }
         if (c->velocity_car_space.v[2] > 0.f) {
-            c->turn_speed -= dt * .01f / (PHYSICS_STEP_TIME / 1000.0f) / 2.f * 2.f;
-        } else if ((c->curvature <= 0.f && c->omega.v[1] <= .001f) || c->turn_speed != 0.f) {
-            c->turn_speed -= dt / (PHYSICS_STEP_TIME / 1000.0f) * (.05f / (BrVector3Length(&c->v) + 5.f)) / 2.f * .5f;
-        } else {
-            c->turn_speed = dt / (PHYSICS_STEP_TIME / 1000.0f) * (.05f / (BrVector3Length(&c->v) + 5.f)) * -4.f / 2.f * .5f;
-            if (c->omega.v[1] < -.01f) {
-                c->turn_speed -= dt * .01f / (PHYSICS_STEP_TIME / 1000.f) / 2.f * c->omega.v[1] * 2.f;
+            c->turn_speed -= dt * .01 / (PHYSICS_STEP_TIME / 1000.0) / 2.0 * 2.0;
+        } else if ((c->curvature > 0.f || c->omega.v[1] > .001) && c->turn_speed == 0.f) {
+            c->turn_speed = dt / (PHYSICS_STEP_TIME / 1000.0f) * (.05f / (BrVector3Length(&c->v) + 5.f)) * -4.f / 2.f * .5;
+            if (c->omega.v[1] < -.01) {
+                c->turn_speed -= dt * .01 / (PHYSICS_STEP_TIME / 1000.0) / 2.0 * c->omega.v[1] * 2.0;
             }
+        } else {
+            c->turn_speed -= dt / (PHYSICS_STEP_TIME / 1000.0f) * (.05f / (BrVector3Length(&c->v) + 5.f)) / 2.f * .5;
         }
     }
     if (!c->keys.left && !c->keys.right) {
         c->turn_speed = 0.f;
-    } else if (fabs(c->turn_speed) < fabs(dt * 2.f * c->curvature) && c->curvature * c->turn_speed < 0.f) {
-        c->turn_speed = -(dt * 2.f * c->curvature);
+    } else if (fabs(c->turn_speed) < fabs(c->curvature * (dt * 2.f)) && c->curvature * c->turn_speed < 0.f) {
+        c->turn_speed = -(c->curvature * (dt * 2.f));
     }
     c->curvature += c->turn_speed;
     if (c->joystick.left > 0) {
-        c->curvature = (float)c->joystick.left * (float)c->joystick.left / 4294967300.f * c->maxcurve;
+        ts = (float)c->joystick.left * (float)c->joystick.left / 4294967296.f;
+        c->curvature = ts * c->maxcurve;
     } else if (c->joystick.right >= 0) {
-        c->curvature = -((float)c->joystick.right * (float)c->joystick.right / 4294967300.f) * c->maxcurve;
+        ts = (float)c->joystick.right * (float)c->joystick.right / 4294967296.f;
+        c->curvature = c->maxcurve * (double)-ts;
     }
     if (c->curvature > c->maxcurve) {
         c->curvature = c->maxcurve;
@@ -6452,22 +6454,20 @@ int CollideTwoCarsRepeatedly(tCollision_info* car1, tCollision_info* car2, br_sc
 
     l = 0;
     ModifyCarsMass(car1, car2);
-    while (1) {
-        collide = CollideTwoCars(car1, car2, l);
-        if (!collide) {
-            break;
-        }
+    while ((collide = CollideTwoCars(car1, car2, l)) != 0) {
         if (collide == -1) {
             ResetCarsMass(car1, car2);
             return -1;
         }
-        if (++l >= 5) {
+        ++l;
+        if (l < 5) {
+            RotateCar(car1, dt);
+            TranslateCar(car1, dt);
+            RotateCar(car2, dt);
+            TranslateCar(car2, dt);
+        } else {
             break;
         }
-        RotateCar(car1, dt);
-        TranslateCar(car1, dt);
-        RotateCar(car2, dt);
-        TranslateCar(car2, dt);
     }
     if (l > 0) {
         car1->frame_collision_flag += 256;
@@ -6997,17 +6997,17 @@ int DoCollide(tCollision_info* car1, tCollision_info* car2, br_vector3* r, br_ve
                 BrVector3Cross(&a, &tau1[j], &r[2 * i]);
                 BrVector3InvScale(&norm, &n[2 * j], car1->M);
                 BrVector3Accumulate(&a, &norm);
-                M.m[i][j] = BrVector3Dot(&n[2 * i], &a);
+                M.m[DR_FF(i)][j] = BrVector3Dot(&n[2 * i], &a);
             } else {
-                M.m[i][j] = 0.0f;
+                M.m[DR_FF(i)][j] = 0.0f;
             }
             if (move_car2) {
                 BrVector3Cross(&a, &tau2[j], &r[2 * i + 1]);
                 BrVector3InvScale(&norm, &n[2 * j + 1], car2->M);
                 BrVector3Accumulate(&a, &norm);
-                M.m[i][j] += BrVector3Dot(&n[2 * i + 1], &a);
+                M.m[DR_FF(i)][j] += BrVector3Dot(&n[2 * i + 1], &a);
             }
-            M.m[i][j] *= factor;
+            M.m[DR_FF(i)][j] *= factor;
         }
     }
     switch (k) {
@@ -7412,7 +7412,7 @@ int TestForCarInSensiblePlace(tCar_spec* car) {
         BrVector3Scale((br_vector3*)mat1->m[3], (br_vector3*)mat1->m[3], WORLD_SCALE);
     }
     GetFacesInBox(car_info);
-    BrMatrix34ApplyP(&car_info->pos, &car_info->cmpos, mat1);
+    BrMatrix34ApplyP(&car_info->pos, &car_info->cmpos, &car_info->car_master_actor->t.t.mat);
     BrVector3InvScale(&car_info->pos, &car_info->pos, WORLD_SCALE);
     k = CollCheck(car_info, -2.f);
     if (!k) {
@@ -7425,7 +7425,7 @@ int TestForCarInSensiblePlace(tCar_spec* car) {
                 mat2 = &c2->car_master_actor->t.t.mat;
                 BrVector3Scale((br_vector3*)mat2->m[3], (br_vector3*)mat2->m[3], WORLD_SCALE);
                 BrVector3Sub(&sep, (br_vector3*)mat1->m[3], (br_vector3*)mat2->m[3]);
-                if (BrVector3LengthSquared(&sep) <= 100.0) {
+                if (BrVector3LengthSquared(&sep) <= 100.0f) {
                     k += TestOldMats(car_info, c2, 0);
                     k += TestOldMats(c2, car_info, 0);
                 }
@@ -7433,7 +7433,7 @@ int TestForCarInSensiblePlace(tCar_spec* car) {
                     BrMatrix34ApplyP(&tv, &car_info->cmpos, mat1);
                     BrMatrix34ApplyP(&tv2, &c2->cmpos, mat2);
                     BrVector3Sub(&tv, &tv2, &tv);
-                    BrMatrix34TApplyV(&car_info->old_point, &tv, mat1);
+                    BrMatrix34TApplyV(&car_info->old_point, &tv, &car_info->car_master_actor->t.t.mat);
                     BrVector3Normalise(&car_info->old_norm, &car_info->old_point);
                     BrVector3Negate(&car_info->old_norm, &car_info->old_norm);
                 }
@@ -7449,9 +7449,8 @@ int TestForCarInSensiblePlace(tCar_spec* car) {
     }
     if (k != 0) {
         return 0;
-    } else {
-        return -1;
     }
+    return -1;
 }
 
 // IDA: int __usercall TestOldMats@<EAX>(tCollision_info *c1@<EAX>, tCollision_info *c2@<EDX>, int newmats@<EBX>)

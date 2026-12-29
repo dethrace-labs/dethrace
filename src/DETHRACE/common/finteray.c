@@ -80,13 +80,13 @@ int PickBoundsTestRay__finteray(br_bounds* b, br_vector3* rp, br_vector3* rd, br
             t = (rp->v[i] - b->max.v[i]) * s;
             if (t > BR_SCALAR_MAX) {
                 t_near = BR_SCALAR_MAX;
-            } else if (t > t_near) {
+            } else if (DR_FF(t_near) < t) {
                 t_near = t;
             }
             t = (rp->v[i] - b->min.v[i]) * s;
             if (t < BR_SCALAR_MIN) {
                 t_far = BR_SCALAR_MIN;
-            } else if (t < t_far) {
+            } else if (DR_FF(t_far) > t) {
                 t_far = t;
             }
         } else if (rd->v[i] > 2 * BR_SCALAR_EPSILON) {
@@ -94,13 +94,13 @@ int PickBoundsTestRay__finteray(br_bounds* b, br_vector3* rp, br_vector3* rd, br
             t = (rp->v[i] - b->max.v[i]) * s;
             if (t < BR_SCALAR_MIN) {
                 t_far = BR_SCALAR_MIN;
-            } else if (t < t_far) {
+            } else if (DR_FF(t_far) > t) {
                 t_far = t;
             }
             t = (rp->v[i] - b->min.v[i]) * s;
             if (t > BR_SCALAR_MAX) {
                 t_near = BR_SCALAR_MAX;
-            } else if (t > t_near) {
+            } else if (DR_FF(t_near) < t) {
                 t_near = t;
             }
         } else if (rp->v[i] > b->max.v[i] || rp->v[i] < b->min.v[i]) {
@@ -676,10 +676,9 @@ void GetNewBoundingBox(br_bounds* b2, br_bounds* b1, br_matrix34* m) {
         BrVector3Scale(&c[j], (br_vector3*)m->m[j], a.v[j]);
     }
     for (j = 0; j < 3; ++j) {
-        b2->min.v[j] = (float)(c[2].v[j] < 0.f) * c[2].v[j]
-            + (float)(c[1].v[j] < 0.f) * c[1].v[j]
-            + (float)(c[0].v[j] < 0.f) * c[0].v[j]
-            + b2->min.v[j];
+        b2->min.v[j] += (DR_FF((float)(c[2].v[j] < 0.f) * c[2].v[j])
+                            + (float)(c[1].v[j] < 0.f) * c[1].v[j])
+            + (float)(c[0].v[j] < 0.f) * c[0].v[j];
         b2->max.v[j] = (float)(c[0].v[j] > 0.f) * c[0].v[j]
             + (float)(c[2].v[j] > 0.f) * c[2].v[j]
             + (float)(c[1].v[j] > 0.f) * c[1].v[j]
@@ -1132,21 +1131,21 @@ int BoundsTransformTest(br_bounds* b1, br_bounds* b2, br_matrix34* M) {
     val = M->m[0][0] * b1->min.v[0] + M->m[1][0] * b1->min.v[1] + M->m[2][0] * b1->min.v[2] + M->m[3][0];
 
     if ((M->m[0][0] <= 0.0f ? 0.0f : M->m[0][0] * o.v[0])
-            + (M->m[1][0] <= 0.0f ? 0.0f : M->m[1][0] * o.v[1])
+            + (M->m[1][0] <= 0.0f ? 0.0f : DR_FF(o.v[1]) * M->m[1][0])
             + (M->m[2][0] <= 0.0f ? 0.0f : M->m[2][0] * o.v[2])
             + val
         < b2->min.v[0]) {
         return 0;
     }
     if ((M->m[0][0] < 0.0f ? M->m[0][0] * o.v[0] : 0.0f)
-            + (M->m[1][0] < 0.0f ? M->m[1][0] * o.v[1] : 0.0f)
+            + (M->m[1][0] < 0.0f ? DR_FF(o.v[1]) * M->m[1][0] : 0.0f)
             + (M->m[2][0] < 0.0f ? M->m[2][0] * o.v[2] : 0.0f)
             + val
         > b2->max.v[0]) {
         return 0;
     }
 
-    val = M->m[0][2] * b1->min.v[0] + M->m[1][2] * b1->min.v[1] + M->m[2][2] * b1->min.v[2] + M->m[3][2];
+    val = M->m[0][2] * b1->min.v[0] + (M->m[1][2] * b1->min.v[1] + b1->min.v[2] * M->m[2][2]) + M->m[3][2];
     if ((M->m[0][2] <= 0.0f ? 0.0f : M->m[0][2] * o.v[0])
             + (M->m[1][2] <= 0.0f ? 0.0f : M->m[1][2] * o.v[1])
             + (M->m[2][2] <= 0.0f ? 0.0f : M->m[2][2] * o.v[2])
@@ -1164,14 +1163,14 @@ int BoundsTransformTest(br_bounds* b1, br_bounds* b2, br_matrix34* M) {
 
     val = M->m[0][1] * b1->min.v[0] + M->m[1][1] * b1->min.v[1] + M->m[2][1] * b1->min.v[2] + M->m[3][1];
     if ((M->m[0][1] <= 0.0f ? 0.0f : M->m[0][1] * o.v[0])
-            + (M->m[1][1] <= 0.0f ? 0.0f : M->m[1][1] * o.v[1])
+            + (M->m[1][1] <= 0.0f ? 0.0f : DR_FF(o.v[1]) * M->m[1][1])
             + (M->m[2][1] <= 0.0f ? 0.0f : M->m[2][1] * o.v[2])
             + val
         < b2->min.v[1]) {
         return 0;
     }
     if ((M->m[0][1] < 0.0f ? M->m[0][1] * o.v[0] : 0.0f)
-            + (M->m[1][1] < 0.0f ? M->m[1][1] * o.v[1] : 0.0f)
+            + (M->m[1][1] < 0.0f ? DR_FF(o.v[1]) * M->m[1][1] : 0.0f)
             + (M->m[2][1] < 0.0f ? M->m[2][1] * o.v[2] : 0.0f)
             + val
         > b2->max.v[1]) {
