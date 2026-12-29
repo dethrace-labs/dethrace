@@ -312,11 +312,11 @@ void DoSoundOptions(void) {
     };
     int result;
 
-    DoInterfaceScreen(&interface_spec, 0, 0);
-    if (!gProgram_state.racing) {
-        RunFlic(151);
-    } else {
+    result = DoInterfaceScreen(&interface_spec, 0, 0);
+    if (gProgram_state.racing) {
         FadePaletteDown();
+    } else {
+        RunFlic(151);
     }
 }
 
@@ -514,7 +514,7 @@ void SetGraphicsOptions(void) {
 void PlayRadioOn2(int pIndex, int pValue) {
 
     RunFlicAt(288,
-        gRadio_bastards__options[pIndex].left[pValue],
+        gRadio_bastards__options[pIndex].left[DR_FF(pValue)],
         gRadio_bastards__options[pIndex].top);
 }
 
@@ -648,10 +648,10 @@ int RadioClick(int* pCurrent_choice, int* pCurrent_mode, int pX_offset, int pY_o
     int i;
 
     for (i = gRadio_bastards__options[*pCurrent_choice - 2].count - 1; i >= 0; i--) {
-        if (gThe_interface_spec__options->mouse_areas[2].left[gGraf_data_index] + pX_offset + 3 >= gRadio_bastards__options[*pCurrent_choice - 2].left[i]) {
+        if (gThe_interface_spec__options->mouse_areas[2].left[DR_FF(gGraf_data_index)] + pX_offset + 3 >= gRadio_bastards__options[*pCurrent_choice - 2].left[i]) {
             DRS3StartSound(gEffects_outlet, 3000);
             RadioChanged(*pCurrent_choice - 2, i);
-            return 0;
+            break;
         }
     }
     return 0;
@@ -670,14 +670,13 @@ int GraphOptGoAhead(int* pCurrent_choice, int* pCurrent_mode) {
 // FUNCTION: CARM95 0x0049a34d
 void PlotAGraphBox__options(int pIndex, int pColour_value) {
 
-    if (pIndex < 0) {
-        return;
+    if (pIndex >= 0) {
+        DrawRRectangle(gBack_screen,
+            gThe_interface_spec__options->mouse_areas[2].left[DR_FF(gGraf_data_index)] - 6,
+            gRadio_bastards__options[pIndex].top - 3,
+            gThe_interface_spec__options->mouse_areas[2].right[DR_FF(gGraf_data_index)] + 3,
+            gRadio_bastards__options[pIndex].top + gFonts[kFont_GRYLIT].height + 2 - (TranslationMode() ? 2 : 0), pColour_value);
     }
-    DrawRRectangle(gBack_screen,
-        gThe_interface_spec__options->mouse_areas[2].left[gGraf_data_index] - 6,
-        gRadio_bastards__options[pIndex].top - 3,
-        gThe_interface_spec__options->mouse_areas[2].right[gGraf_data_index] + 3,
-        gRadio_bastards__options[pIndex].top + gFonts[kFont_GRYLIT].height + 2 - (TranslationMode() ? 2 : 0), pColour_value);
 }
 
 // IDA: void __usercall DrawAGraphBox(int pIndex@<EAX>)
@@ -1145,17 +1144,18 @@ int KeyAssignRight(int* pCurrent_choice, int* pCurrent_mode) {
         RadioChanged(12, new_index);
         DRS3StartSound(gEffects_outlet, 3000);
         return 1;
-    }
-    if (gCurrent_key >= (gKey_count + 1) / 2) {
-        gCurrent_key -= (gKey_count + 1) / 2;
     } else {
-        gCurrent_key += (gKey_count + 1) / 2;
-        if (gCurrent_key >= gKey_count) {
+        if (gCurrent_key >= (gKey_count + 1) / 2) {
             gCurrent_key -= (gKey_count + 1) / 2;
+        } else {
+            gCurrent_key += (gKey_count + 1) / 2;
+            if (gCurrent_key >= gKey_count) {
+                gCurrent_key -= (gKey_count + 1) / 2;
+            }
         }
+        DRS3StartSound(gEffects_outlet, 3000);
+        return 1;
     }
-    DRS3StartSound(gEffects_outlet, 3000);
-    return 1;
 }
 
 // IDA: int __usercall KeyAssignUp@<EAX>(int *pCurrent_choice@<EAX>, int *pCurrent_mode@<EDX>)
@@ -1234,65 +1234,17 @@ int KeyAssignGoAhead(int* pCurrent_choice, int* pCurrent_mode) {
     tDR_font* font;
 
     RemoveTransientBitmaps(1);
-    if (*pCurrent_mode == 0) {
-        key = -1;
-        if (*pCurrent_choice == 0) {
-            for (i = 0; i < BR_ASIZE(gKey_defns); i++) {
-                if (gKey_mapping[gKey_defns[i]] == -2) {
-                    key = i;
-                    break;
-                }
-            }
-        }
-        if (key < 0) {
-            DontLetFlicFuckWithPalettes();
-            TurnFlicTransparencyOn();
-            RunFlicAt(
-                gThe_interface_spec__options->pushed_flics[*pCurrent_choice].flic_index,
-                gThe_interface_spec__options->pushed_flics[*pCurrent_choice].x[gGraf_data_index],
-                gThe_interface_spec__options->pushed_flics[*pCurrent_choice].y[gGraf_data_index]);
-            TurnFlicTransparencyOff();
-            LetFlicFuckWithPalettes();
-        }
-        switch (*pCurrent_choice) {
-        case 0:
-            if (key < 0) {
-                disallowed = 1;
-            } else {
-                *pCurrent_choice = key + 4;
-                *pCurrent_mode = 1;
-                gCurrent_key = key;
-                gMouse_in_use = 0;
-                DRS3StartSound(gEffects_outlet, 3100);
-                disallowed = 0;
-            }
-            break;
-        case 1:
-            *pCurrent_choice = -1;
-            disallowed = 1;
-            break;
-        case 2:
-            SetKeysToDefault();
-            disallowed = 0;
-            break;
-        case 3:
-            disallowed = 1;
-            break;
-        default:
-            disallowed = 0;
-            break;
-        }
-        return disallowed;
-    } else {
+    if (*pCurrent_mode != 0) {
         if (gCurrent_key < 0) {
-            if (gKey_map_index < 3) {
-                new_index = gKey_map_index + 1;
-            } else {
+            if (gKey_map_index >= 3) {
                 new_index = 0;
+            } else {
+                new_index = gKey_map_index + 1;
             }
             ChangeKeyMapIndex(new_index);
             RadioChanged(12, new_index);
         } else {
+            font = &gFonts[kFont_GRYLIT];
             PDScreenBufferSwap(0);
             CyclePollKeys();
             PollKeys();
@@ -1300,10 +1252,10 @@ int KeyAssignGoAhead(int* pCurrent_choice, int* pCurrent_mode) {
             GetKeyCoords(gCurrent_key, &y, &name_x, &key_x, &end_box);
             font = &gFonts[kFont_GRYLIT];
             gPending_entry = -1;
-            while (1) {
+            do {
                 key = PDAnyKeyDown();
                 if (key != -1 && key != 63) {
-                    for (i = 27; i < 65; i++) {
+                    for (i = 27; i <= 64; i++) {
                         if (gKey_mapping[i] == key && gKey_defns[gCurrent_key] != i) {
                             for (j = 0; j < BR_ASIZE(gKey_defns); j++) {
                                 if (gKey_defns[j] == i) {
@@ -1328,10 +1280,7 @@ int KeyAssignGoAhead(int* pCurrent_choice, int* pCurrent_mode) {
                     BrPixelmapRectangleFill(gBack_screen, key_x, y, end_box - key_x, font->height, 0);
                 }
                 PDScreenBufferSwap(0);
-                if (key != -1 || EitherMouseButtonDown()) {
-                    break;
-                }
-            }
+            } while (key == -1 && !EitherMouseButtonDown());
             DRS3StartSound(gEffects_outlet, 3004);
             WaitForNoKeys();
             if (key != 63 && key != -1) {
@@ -1342,8 +1291,49 @@ int KeyAssignGoAhead(int* pCurrent_choice, int* pCurrent_mode) {
                 gCurrent_key = gPending_entry;
             }
         }
-        return 0;
+    } else {
+        disallowed = -1;
+        if (*pCurrent_choice == 0) {
+            for (i = 0; i < BR_ASIZE(gKey_defns); i++) {
+                if (gKey_mapping[gKey_defns[i]] == -2) {
+                    disallowed = i;
+                    break;
+                }
+            }
+        }
+        if (disallowed < 0) {
+            DontLetFlicFuckWithPalettes();
+            TurnFlicTransparencyOn();
+            RunFlicAt(
+                gThe_interface_spec__options->pushed_flics[DR_FF(*pCurrent_choice)].flic_index,
+                gThe_interface_spec__options->pushed_flics[DR_FF(*pCurrent_choice)].x[gGraf_data_index],
+                gThe_interface_spec__options->pushed_flics[DR_FF(*pCurrent_choice)].y[gGraf_data_index]);
+            TurnFlicTransparencyOff();
+            LetFlicFuckWithPalettes();
+        }
+        switch (*pCurrent_choice) {
+        case 0:
+            if (disallowed >= 0) {
+                *pCurrent_choice = disallowed + 4;
+                *pCurrent_mode = 1;
+                gCurrent_key = disallowed;
+                gMouse_in_use = 0;
+                DRS3StartSound(gEffects_outlet, 3100);
+                return 0;
+            } else {
+                return 1;
+            }
+        case 1:
+            *pCurrent_choice = -1;
+            return 1;
+        case 2:
+            SetKeysToDefault();
+            break;
+        case 3:
+            return 1;
+        }
     }
+    return 0;
 }
 
 // IDA: int __usercall MouseyClickBastard@<EAX>(int *pCurrent_choice@<EAX>, int *pCurrent_mode@<EDX>, int pX_offset@<EBX>, int pY_offset@<ECX>)
@@ -1430,14 +1420,13 @@ void DoControlOptions(void) {
         0, NULL
     };
     int result;
-    int swap_font_1;
-    int swap_font_2;
-    int swap_font_3;
-    int second_time_around;
+    int swap_font_1 = 0;
+    int swap_font_2 = 0;
+    int swap_font_3 = 0;
+    int second_time_around = 0;
     int orig_key_map_index;
 
     orig_key_map_index = gKey_map_index;
-    second_time_around = 0;
     gThe_interface_spec__options = &interface_spec;
     SaveOrigKeyMapping();
     LoadKeyNames();
@@ -1447,18 +1436,21 @@ void DoControlOptions(void) {
     LoadFont(kFont_GRYLIT);
     gPending_entry = -1;
     gKey_count = 18;
-    gCurrent_key = 8;
-    while ((result = DoInterfaceScreen(&interface_spec, second_time_around, 0)) < 0) {
-        FadePaletteDown();
-        CalibrateJoysticks();
-        FadePaletteDown();
-        second_time_around = 1;
-    }
-    if (result == 0) {
-        SaveKeyMapping();
-    } else {
-        gKey_map_index = orig_key_map_index;
+    gCurrent_key = (gKey_count + 1) / 2 - 1;
+    do {
+        result = DoInterfaceScreen(&interface_spec, second_time_around != 0, 0);
+        if (result < 0) {
+            FadePaletteDown();
+            CalibrateJoysticks();
+            FadePaletteDown();
+            second_time_around = 1;
+        }
+    } while (result < 0);
+    if (result != 0) {
         memcpy(gKey_mapping, gOrig_key_mapping, sizeof(gKey_mapping));
+        gKey_map_index = orig_key_map_index;
+    } else {
+        SaveKeyMapping();
     }
     DisposeFont(9);
     DisposeFont(11);
@@ -1611,16 +1603,18 @@ void DoOptions(void) {
     PrintMemoryDump(0, "BEFORE ENTERING OPTIONS");
     PreloadBunchOfFlics(1);
     result = DoInterfaceScreen(&interface_spec, 0, gProgram_state.track_spec.the_actor ? 2 : 1);
-    switch (result) {
-    case 0:
-        DoSoundOptions();
-        break;
-    case 1:
-        DoGraphicsOptions();
-        break;
-    case 2:
-        DoControlOptions();
-        break;
+    if (result < 3) {
+        switch (result) {
+        case 0:
+            DoSoundOptions();
+            break;
+        case 1:
+            DoGraphicsOptions();
+            break;
+        case 2:
+            DoControlOptions();
+            break;
+        }
     }
     UnlockBunchOfFlics(1);
     PrintMemoryDump(0, "AFTER ENTERING OPTIONS");

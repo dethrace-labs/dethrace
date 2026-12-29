@@ -1795,15 +1795,8 @@ void SkipNLines(FILE* pF) {
 int DRStricmp(char* p1, char* p2) {
     int val;
 
-    do {
-        val = tolower(*p1) - tolower(*p2);
-        if (val) {
-            break;
-        }
-        if (!*(p1++)) {
-            break;
-        }
-    } while (*(p2++));
+    while (!(val = tolower(*p1) - tolower(*p2)) && *(p1++) && *(p2++)) {
+    }
     return val;
 }
 

@@ -1089,6 +1089,19 @@ void ResetScreenWobble(void) {
     SetScreenWobble(0, 0);
 }
 
+// Look up a cosine in the first quadrant; callers supply the quadrant folding.
+#define COSINE_TABLE_LOOKUP(angle, scale) gCosine_array[(unsigned int)((angle) / DR_PI * (scale))]
+
+// Keep the float rounding at the inner quadrant joins for the concussion effect.
+#define CONCUSSION_COSINE(angle) \
+    ((angle) > DR_3PI_OVER_2 \
+            ? COSINE_TABLE_LOOKUP(TAU - (angle), 128.f) \
+            : (float)((angle) > DR_PI \
+                  ? -COSINE_TABLE_LOOKUP((angle) - DR_PI, 128.f) \
+                  : (float)((angle) > DR_PI / 2.0 \
+                        ? -COSINE_TABLE_LOOKUP(DR_PI - (angle), 128.f) \
+                        : COSINE_TABLE_LOOKUP((angle), 128.f))))
+
 // IDA: void __usercall CalculateWobblitude(tU32 pThe_time@<EAX>)
 // FUNCTION: CARM95 0x004b6baf
 void CalculateWobblitude(tU32 pThe_time) {
@@ -1111,13 +1124,13 @@ void CalculateWobblitude(tU32 pThe_time) {
             } else {
                 mod_angle = fmod(time_going / gWobble_array[i].period, TAU);
                 if (mod_angle > DR_3PI_OVER_2) {
-                    cosine_over_angle = gCosine_array[(unsigned int)((TAU - mod_angle) / DR_PI * 128.0)];
+                    cosine_over_angle = COSINE_TABLE_LOOKUP(TAU - mod_angle, 128.0);
                 } else if (mod_angle > DR_PI) {
-                    cosine_over_angle = -gCosine_array[(unsigned int)((mod_angle - DR_PI) / DR_PI * 128.0)];
+                    cosine_over_angle = -COSINE_TABLE_LOOKUP(mod_angle - DR_PI, 128.0);
                 } else if (mod_angle > DR_PI_OVER_2) {
-                    cosine_over_angle = -gCosine_array[(unsigned int)((DR_PI - mod_angle) / DR_PI * 128.0)];
+                    cosine_over_angle = -COSINE_TABLE_LOOKUP(DR_PI - mod_angle, 128.0);
                 } else {
-                    cosine_over_angle = gCosine_array[(unsigned int)(mod_angle / DR_PI * 128.0)];
+                    cosine_over_angle = COSINE_TABLE_LOOKUP(mod_angle, 128.0);
                 }
                 angle = cosine_over_angle / ((double)(pThe_time - gWobble_array[i].time_started) * 0.0035f + 1.0f);
                 gScreen_wobble_x = (gWobble_array[i].amplitude_x * angle + gScreen_wobble_x);
@@ -1149,35 +1162,30 @@ void CalculateConcussion(tU32 pThe_time) {
     float mod_angle;
     float cosine_over_angle;
 
-    if (!gConcussion.concussed) {
-        return;
-    }
-    time_difference = pThe_time - gConcussion.time_started;
-    if (pThe_time - gConcussion.time_started > 2000) {
-        gConcussion.concussed = 0;
-    } else {
-        for (i = 0; i < 3; ++i) {
-            for (j = 0; j < 3; ++j) {
-                the_amplitude = gConcussion.amplitudes.m[i][j];
-                if (the_amplitude != 0.0) {
-                    mod_angle = fmod(time_difference / gConcussion.periods.m[i][j], TAU);
-                    if (mod_angle > DR_3PI_OVER_2) {
-                        cosine_over_angle = gCosine_array[(unsigned int)((TAU - mod_angle) / DR_PI * 128.f)];
-                    } else if (mod_angle > DR_PI) {
-                        cosine_over_angle = -gCosine_array[(unsigned int)((mod_angle - DR_PI) / DR_PI * 128.f)];
-                    } else if (mod_angle > DR_PI_OVER_2) {
-                        cosine_over_angle = -gCosine_array[(unsigned int)((DR_PI - mod_angle) / DR_PI * 128.f)];
-                    } else {
-                        cosine_over_angle = gCosine_array[(unsigned int)(mod_angle / DR_PI * 128.f)];
+    if (gConcussion.concussed) {
+        time_difference = pThe_time - gConcussion.time_started;
+        if (time_difference > 2000) {
+            gConcussion.concussed = 0;
+        } else {
+            for (i = 0; i < 3; ++i) {
+                for (j = 0; j < 3; ++j) {
+                    the_amplitude = gConcussion.amplitudes.m[i][j];
+                    if (the_amplitude != 0.0f) {
+                        angle = time_difference / gConcussion.periods.m[i][j];
+                        mod_angle = fmod(angle, TAU);
+                        cosine_over_angle = CONCUSSION_COSINE(mod_angle)
+                                            / ((double)time_difference * 0.02 + 1.0f);
+                        gCamera->t.t.mat.m[i][j] = cosine_over_angle * the_amplitude + gCamera->t.t.mat.m[i][j];
+                        gRearview_camera->t.t.mat.m[i][j] = cosine_over_angle * the_amplitude + gRearview_camera->t.t.mat.m[i][j];
                     }
-                    angle = cosine_over_angle / ((double)time_difference * 0.02f + 1.0f);
-                    gCamera->t.t.mat.m[i][j] = angle * the_amplitude + gCamera->t.t.mat.m[i][j];
-                    gRearview_camera->t.t.mat.m[i][j] = angle * the_amplitude + gRearview_camera->t.t.mat.m[i][j];
                 }
             }
         }
     }
 }
+
+#undef CONCUSSION_COSINE
+#undef COSINE_TABLE_LOOKUP
 
 // IDA: void __cdecl SufferFromConcussion(float pSeriousness)
 // FUNCTION: CARM95 0x004b3f6c
@@ -1187,8 +1195,8 @@ void SufferFromConcussion(float pSeriousness) {
 
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
-            gConcussion.amplitudes.m[i][j] = FRandomPosNeg(pSeriousness);
-            gConcussion.periods.m[i][j] = FRandomBetween(20.f, 100.f);
+            gConcussion.amplitudes.m[i][DR_FF(j)] = FRandomPosNeg(pSeriousness);
+            gConcussion.periods.m[i][DR_FF(j)] = FRandomBetween(20.f, 100.f);
         }
     }
     gConcussion.concussed = 1;
@@ -1422,7 +1430,7 @@ void TryThisEdge(tCar_spec* pCar, br_vector3* pLight, int pIndex_1, br_scalar pS
 br_scalar DistanceFromPlane(br_vector3* pPos, br_scalar pA, br_scalar pB, br_scalar pC, br_scalar pD) {
     br_vector3 normal;
 
-    return fabs((pPos->v[0] * pA + pPos->v[1] * pB + pPos->v[2] * pC + pD) / (pA * pA + pB * pB + pC * pC));
+    return fabs((DR_FF(pPos->v[1] * pB + pPos->v[0] * pA) + pPos->v[2] * pC + pD) / ((DR_FF(pA * pA) + pC * pC) + pB * pB));
 }
 
 // IDA: void __cdecl DisableLights()
@@ -1862,32 +1870,30 @@ int ConditionallyFillWithSky(br_pixelmap* pPixelmap) {
 
     if (gProgram_state.current_depth_effect.sky_texture != NULL && (gLast_camera_special_volume == NULL || gLast_camera_special_volume->sky_col < 0)) {
         return 0;
-    }
-
-    if (gProgram_state.current_depth_effect.type == eDepth_effect_fog || gSwap_depth_effect_type == eDepth_effect_fog) {
-        bgnd_col = 255;
-    } else if (gProgram_state.current_depth_effect.type && gSwap_depth_effect_type) {
-        if (gLast_camera_special_volume && gLast_camera_special_volume->sky_col >= 0) {
+    } else {
+        if (gProgram_state.current_depth_effect.type == eDepth_effect_fog || gSwap_depth_effect_type == eDepth_effect_fog) {
+            bgnd_col = 255;
+        } else if (!gProgram_state.current_depth_effect.type || !gSwap_depth_effect_type) {
+            bgnd_col = 0;
+        } else if (gLast_camera_special_volume && gLast_camera_special_volume->sky_col >= 0) {
             bgnd_col = gLast_camera_special_volume->sky_col;
         } else {
             bgnd_col = 0;
         }
-    } else {
-        bgnd_col = 0;
-    }
 #ifdef DETHRACE_3DFX_PATCH
     if (pPixelmap->type == BR_PMT_RGB_565) {
         bgnd_col = PaletteEntry16Bit(gRender_palette, bgnd_col);
         bgnd_col = (bgnd_col << 16) | bgnd_col;
     }
 #endif
-    BrPixelmapFill(pPixelmap, bgnd_col);
+        BrPixelmapFill(pPixelmap, bgnd_col);
 
 #ifdef DETHRACE_3DFX_PATCH
     // Added by dethrace to ensure the pixel writes are flushed before 3d geometry
     BrPixelmapFlush(pPixelmap);
 #endif
-    return 1;
+        return 1;
+    }
 }
 
 // IDA: void __usercall RenderAFrame(int pDepth_mask_on@<EAX>)
@@ -2289,7 +2295,7 @@ void RenderAFrame(int pDepth_mask_on) {
                         &car->car_master_actor->t.t.mat,
                         car_pos,
                         gNet_mode
-                            ? car->shrapnel_material[0]->index_range + car->shrapnel_material[0]->index_base - 1
+                            ? DR_FF(car->shrapnel_material[0]->index_base) + car->shrapnel_material[0]->index_range - 1
                             : (car->knackered ? 0 : gMap_colours[cat]));
                 }
             }
@@ -3030,24 +3036,28 @@ int NewCursorGiblet(int pX_coord, int pY_coord, float pX_speed, float pY_speed, 
     int sequence_number;
 
     sequence_number = IRandomBetween(0, COUNT_OF(gCursor_giblet_sequences) - 1);
-    if (pX_coord >= 0 && pX_coord < gGraf_data[gGraf_data_index].width && pY_coord >= 0 && pY_coord < gGraf_data[gGraf_data_index].height) {
-        for (i = 0; i < COUNT_OF(gCursor_giblets); i++) {
-            if (gCursor_giblets[i].current_giblet == -1) {
-                the_width = gCursor_giblet_images[gCursor_giblet_sequences[sequence_number][1]]->width;
-                the_height = gCursor_giblet_images[gCursor_giblet_sequences[sequence_number][1]]->height;
-                gCursor_giblets[i].transient_index = AllocateTransientBitmap(the_width, the_height, 1);
-                gCursor_giblets[i].current_giblet = 1;
-                gCursor_giblets[i].sequence_index = sequence_number;
-                gCursor_giblets[i].landed = 0;
-                gCursor_giblets[i].x_coord = sequence_number * gGraf_specs[gGraf_spec_index].total_width / 640 - the_width / 2 + pX_coord;
-                gCursor_giblets[i].y_coord = FRandomPosNeg(6.f) * gGraf_specs[gGraf_spec_index].total_height / 480 - the_height / 2 + pY_coord;
-                gCursor_giblets[i].x_speed = pX_speed;
-                gCursor_giblets[i].y_speed = pY_speed;
-                gCursor_giblets[i].last_giblet_change = 0;
-                gCursor_giblets[i].giblet_change_period = 1000;
-                gCursor_giblets[i].e_t_a = PDGetTotalTime() + pDrop_time;
-                return i;
-            }
+    if (pY_coord >= gGraf_data[gGraf_data_index].height
+        || pX_coord >= gGraf_data[gGraf_data_index].width
+        || pY_coord < 0
+        || pX_coord < 0) {
+        return -1;
+    }
+    for (i = 0; i < COUNT_OF(gCursor_giblets); i++) {
+        if (gCursor_giblets[i].current_giblet == -1) {
+            the_width = gCursor_giblet_images[gCursor_giblet_sequences[sequence_number][1]]->width;
+            the_height = gCursor_giblet_images[gCursor_giblet_sequences[sequence_number][1]]->height;
+            gCursor_giblets[i].transient_index = AllocateTransientBitmap(the_width, the_height, 1);
+            gCursor_giblets[i].current_giblet = 1;
+            gCursor_giblets[i].sequence_index = sequence_number;
+            gCursor_giblets[i].landed = 0;
+            gCursor_giblets[i].x_coord = (unsigned int)((int)FRandomPosNeg(10.f) * gGraf_specs[gGraf_spec_index].total_width) / 640 - the_width / 2 + pX_coord;
+            gCursor_giblets[i].y_coord = (unsigned int)((int)FRandomPosNeg(6.f) * gGraf_specs[gGraf_spec_index].total_height) / 480 - the_height / 2 + pY_coord;
+            gCursor_giblets[i].x_speed = pX_speed;
+            gCursor_giblets[i].y_speed = pY_speed;
+            gCursor_giblets[i].last_giblet_change = 0;
+            gCursor_giblets[i].giblet_change_period = 1000;
+            gCursor_giblets[i].e_t_a = PDGetTotalTime() + pDrop_time;
+            return i;
         }
     }
     return -1;
@@ -3097,7 +3107,7 @@ int DoMouseCursor(void) {
 #endif
     } while (period <= 20);
     GetMousePosition(&x_coord, &y_coord);
-    mouse_moved = gMouse_last_x_coord != x_coord || gMouse_last_y_coord - y_coord != 0;
+    mouse_moved = gMouse_last_x_coord != x_coord || y_coord != gMouse_last_y_coord;
     button_is_down = EitherMouseButtonDown();
     cursor_offset = button_is_down ? 4 : 0;
     if (gMouse_in_use || mouse_moved) {

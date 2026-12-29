@@ -182,7 +182,7 @@ void ReinitialiseForwardCamera(void) {
                 BrDegreeToAngle(gProgram_state.current_car.head_right_angle));
             break;
 
-        DETHRACE_DEFAULT_BREAK
+            DETHRACE_DEFAULT_BREAK
         }
         gCamera->t.t.mat.m[3][0] = gProgram_state.current_car.driver_x_offset;
         gCamera->t.t.mat.m[3][1] = gProgram_state.current_car.driver_y_offset;
@@ -570,17 +570,24 @@ void Init2DStuff(void) {
 // FUNCTION: CARM95 0x004bba54
 void InitialiseApplication(int pArgc, char** pArgv) {
 
+    gProgram_state.sausage_eater_mode = gSausage_override;
+
+#ifdef DETHRACE_FIX_BUGS
     if (harness_game_config.gore_check) {
         gProgram_state.sausage_eater_mode = gSausage_override ? 1 : (PDGetGorePassword() ? 0 : 1);
         PDDisplayGoreworthiness(!gProgram_state.sausage_eater_mode);
-    } else {
-        gProgram_state.sausage_eater_mode = gSausage_override;
     }
+#endif
 
     MAMSInitMem();
-    PrintMemoryDump(gSausage_override, *pArgv);
+
+    // only in DOS build:
+    // PrintMemoryDump(gSausage_override, *pArgv);
+
     if (gAustere_override || PDDoWeLeadAnAustereExistance() != 0) {
         gAusterity_mode = 1;
+    } else {
+        gAusterity_mode = 0;
     }
 
     srand(time(NULL));
@@ -597,6 +604,7 @@ void InitialiseApplication(int pArgc, char** pArgv) {
         FatalError(kFatalError_UnsupportedScreenDepth);
     }
     CalcGrafDataIndex();
+    PDSaveOriginalPalette();
     PDInitScreen();
     InitializeBRenderEnvironment();
     InitDRFonts();
@@ -654,9 +662,7 @@ void InitialiseApplication(int pArgc, char** pArgv) {
     InitialiseStorageSpace(&gPedestrians_storage_space, 500, 10, 0, 0);
     InitialiseStorageSpace(&gTrack_storage_space, 400, 50, 400, 1000);
     InitOilSpills();
-    if (gAustere_time) {
-        while (PDGetTotalTime() - gAustere_time < 2000) {
-        }
+    while (gAustere_time && PDGetTotalTime() - gAustere_time < 2000) {
     }
     ClearEntireScreen();
     InitSkids();
@@ -698,19 +704,23 @@ void InitGame(int pStart_race) {
     gNo_races_yet = 1;
     NetPlayerStatusChanged(ePlayer_status_loading);
     gProgram_state.current_race_index = pStart_race;
+#ifdef DETHRACE_FIX_BUGS
     if (harness_game_info.mode == eGame_carmageddon_demo || harness_game_info.mode == eGame_splatpack_demo || harness_game_info.mode == eGame_splatpack_xmas_demo) {
         gProgram_state.current_car.power_up_levels[0] = gDemo_armour;
         gProgram_state.current_car.power_up_levels[1] = gDemo_power;
         gProgram_state.current_car.power_up_levels[2] = gDemo_offensive;
     } else {
+#endif
         for (i = 0; i < COUNT_OF(gProgram_state.current_car.power_up_levels); i++) {
             gProgram_state.current_car.power_up_levels[i] = 0;
         }
+#ifdef DETHRACE_FIX_BUGS
     }
+#endif
     for (i = 0; i < gNumber_of_races; i++) {
         gRace_list[i].been_there_done_that = 0;
     }
-    for (i = 0; i < gNumber_of_racers; i++) {
+    for (i = 0; i < DR_FF(gNumber_of_racers); i++) {
         gOpponents[i].dead = 0;
     }
     gProgram_state.rank = gInitial_rank;
@@ -723,9 +733,11 @@ void InitGame(int pStart_race) {
     gWait_for_it = 0;
     SwitchToLoresMode();
 
+#ifdef DETHRACE_FIX_BUGS
     // added by dethrace to support --game-completed arg
     gProgram_state.game_completed = harness_game_config.game_completed;
     // -
+#endif
 }
 
 // IDA: void __cdecl DisposeGameIfNecessary()
