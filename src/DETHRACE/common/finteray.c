@@ -1250,13 +1250,12 @@ int SphereBoxIntersection(br_bounds* pB, br_vector3* pC, br_scalar pR_squared, b
     d = 0.f;
     for (i = 0; i < 3; i++) {
         if (pC->v[i] > pB->min.v[i]) {
-            hit_point.v[i] = pB->max.v[i] < pC->v[i] ? pB->max.v[i] : pC->v[i];
+            pHit_point->v[i] = pB->max.v[i] < pC->v[i] ? pB->max.v[i] : pC->v[i];
         } else {
-            hit_point.v[i] = pB->min.v[i];
+            pHit_point->v[i] = pB->min.v[i];
         }
-        d += (pC->v[i] - hit_point.v[i]) * (pC->v[i] - hit_point.v[i]);
+        d += (pC->v[i] - pHit_point->v[i]) * (pC->v[i] - pHit_point->v[i]);
     }
-    BrVector3Copy(pHit_point, &hit_point);
     return (pR_squared + 0.f) >= d;
 }
 
