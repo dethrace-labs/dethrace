@@ -282,10 +282,10 @@ void ReinitialiseRenderStuff(void) {
 #endif
         x_diff = gGraf_specs[gGraf_spec_index].total_width / 18 & ~3;
         y_diff = gGraf_specs[gGraf_spec_index].total_height / 18 & ~1;
-        gProgram_state.current_render_left = gRender_indent * x_diff;
-        gProgram_state.current_render_top = gRender_indent * y_diff;
-        gProgram_state.current_render_right = gGraf_specs[gGraf_spec_index].total_width - gRender_indent * x_diff;
-        gProgram_state.current_render_bottom = gGraf_specs[gGraf_spec_index].total_height - gRender_indent * y_diff;
+        gProgram_state.current_render_left = (gRender_indent / 1) * x_diff;
+        gProgram_state.current_render_top = (gRender_indent / 1) * y_diff;
+        gProgram_state.current_render_right = gGraf_specs[gGraf_spec_index].total_width - (gRender_indent / 1) * x_diff;
+        gProgram_state.current_render_bottom = gGraf_specs[gGraf_spec_index].total_height - (gRender_indent / 1) * y_diff;
     }
 }
 
