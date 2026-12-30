@@ -2034,6 +2034,10 @@ void PollCarControls(tU32 pTime_difference) {
                 keys.horn = 1;
             }
         }
+#ifdef DETHRACE_FIX_BUGS
+        // Added by dethrace: analog steering and pedals from a gamepad
+        PDGamepadSetCarControls(&joystick, &keys);
+#endif
         c->keys = keys;
         c->joystick = joystick;
     }
