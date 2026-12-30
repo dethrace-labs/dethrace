@@ -101,6 +101,10 @@ br_pixelmap* PDInterfacePixelmap(void);
 
 void CopyBackScreen(int pRendering_area_only);
 
+#if defined(DETHRACE_FIX_BUGS) && defined(DETHRACE_3DFX_PATCH)
+void PDCopyBackScreenMaskedArea(br_pixelmap* pMask, int pX, int pY);
+#endif
+
 void PDScreenBufferSwap(int pRendering_area_only);
 
 void PDPixelmapToScreenRectangleCopy(br_pixelmap* dst, br_int_16 dx, br_int_16 dy, br_pixelmap* src, br_int_16 sx, br_int_16 sy, br_uint_16 w, br_uint_16 h);

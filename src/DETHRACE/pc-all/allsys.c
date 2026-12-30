@@ -573,6 +573,56 @@ void CopyBackScreen(int pRendering_area_only) {
     ReallyCopyBackScreen(pRendering_area_only, 1);
 }
 
+#if defined(DETHRACE_FIX_BUGS) && defined(DETHRACE_3DFX_PATCH)
+// Added by dethrace.
+// Copies to gReal_back_screen, the same way ReallyCopyBackScreen does, only those pixels of gBack_screen
+// that are covered by the non-zero pixels of pMask placed at (pX, pY). For sprites drawn into gBack_screen
+// after it was already copied in this frame, which must not overwrite what is around them on gReal_back_screen.
+void PDCopyBackScreenMaskedArea(br_pixelmap* pMask, int pX, int pY) {
+    int x;
+    int y;
+    int back_x;
+    int back_y;
+    tU8* mask_row;
+    tU8* src_row;
+    tU16* dst_row0;
+    tU16* dst_row1;
+    tU16* palette_entry;
+    tU16 colour;
+
+    // Only the doubled 8 bit to 16 bit case of ReallyCopyBackScreen is handled, as nothing else needs it
+    if (gReal_graf_data_index == gGraf_data_index
+        || gReal_back_screen->type != BR_PMT_RGB_565
+        || pMask->type != BR_PMT_INDEX_8
+        || gReal_back_screen->pixels == NULL) {
+        return;
+    }
+    palette_entry = PaletteOf16Bits(gCurrent_palette)->pixels;
+    // The 320x200 area and the 40 line offset must match ReallyCopyBackScreen
+    for (y = 0; y < pMask->height; y++) {
+        back_y = pY + y;
+        if (back_y < 0 || back_y >= 200) {
+            continue;
+        }
+        mask_row = (tU8*)pMask->pixels + pMask->row_bytes * y;
+        src_row = (tU8*)gBack_screen->pixels + gBack_screen->row_bytes * back_y;
+        dst_row0 = (tU16*)((tU8*)gReal_back_screen->pixels + gReal_back_screen->row_bytes * (2 * back_y + 40));
+        dst_row1 = (tU16*)((tU8*)gReal_back_screen->pixels + gReal_back_screen->row_bytes * (2 * back_y + 41));
+        for (x = 0; x < pMask->width; x++) {
+            back_x = pX + x;
+            if (mask_row[x] == 0 || back_x < 0 || back_x >= 320) {
+                continue;
+            }
+            colour = palette_entry[src_row[back_x]];
+            dst_row0[2 * back_x] = colour;
+            dst_row0[2 * back_x + 1] = colour;
+            dst_row1[2 * back_x] = colour;
+            dst_row1[2 * back_x + 1] = colour;
+        }
+    }
+}
+#endif
+
 // IDA: void __usercall PDScreenBufferSwap(int pRendering_area_only@<EAX>)
 // FUNCTION: CARM95 0x004a758e
 void PDScreenBufferSwap(int pRendering_area_only) {
