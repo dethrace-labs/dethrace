@@ -667,6 +667,9 @@ void InitialiseApplication(int pArgc, char** pArgv) {
     ClearEntireScreen();
     InitSkids();
     InitPeds();
+#ifdef DETHRACE_FIX_BUGS
+    gLollipops = BrMemAllocate(LOLLIPOPS_CAPACITY * sizeof(*gLollipops), kMem_misc);
+#endif
     gProgram_state.track_spec.the_actor = NULL;
     gCD_is_in_drive = TestForOriginalCarmaCDinDrive();
     SwitchToLoresMode();

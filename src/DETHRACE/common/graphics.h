@@ -36,7 +36,13 @@ extern int gMap_colours[4];
 extern br_vector3 gShadow_points[8];
 extern tConcussion gConcussion;
 extern tClip_details gShadow_clip_planes[8];
+#ifdef DETHRACE_FIX_BUGS
+extern br_actor** gLollipops;
+#define LOLLIPOPS_CAPACITY harness_game_config.max_visible_pedestrians
+#else
 extern br_actor* gLollipops[100];
+#define LOLLIPOPS_CAPACITY COUNT_OF(gLollipops)
+#endif
 extern tWobble_spec gWobble_array[5];
 extern tSaved_table gSaved_shade_tables[100];
 extern tCursor_giblet gCursor_giblets[45];

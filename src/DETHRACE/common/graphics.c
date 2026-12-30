@@ -13,6 +13,7 @@
 #include "globvrbm.h"
 #include "globvrpb.h"
 #include "grafdata.h"
+#include "harness/config.h"
 #include "harness/hooks.h"
 #include "harness/os.h"
 #include "harness/trace.h"
@@ -267,8 +268,14 @@ tConcussion gConcussion;
 // GLOBAL: CARM95 0x0053f080
 tClip_details gShadow_clip_planes[8];
 
+#ifdef DETHRACE_FIX_BUGS
+// Pedestrians are drawn only through this queue. The original holds 100 entries per frame,
+// so peds past the 100th in the active area are not drawn. Size comes from `MaxVisiblePedestrians`.
+br_actor** gLollipops;
+#else
 // GLOBAL: CARM95 0x0053e5f8
 br_actor* gLollipops[100];
+#endif
 
 // GLOBAL: CARM95 0x0053f8d8
 tWobble_spec gWobble_array[5];
@@ -453,7 +460,7 @@ void ResetLollipopQueue(void) {
 int AddToLollipopQueue(br_actor* pActor, int pIndex) {
 
     if (pIndex < 0) {
-        if (gNumber_of_lollipops < COUNT_OF(gLollipops)) {
+        if (gNumber_of_lollipops < LOLLIPOPS_CAPACITY) {
             gLollipops[gNumber_of_lollipops] = pActor;
             gNumber_of_lollipops++;
             return gNumber_of_lollipops - 1;
