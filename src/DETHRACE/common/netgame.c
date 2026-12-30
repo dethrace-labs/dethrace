@@ -56,7 +56,7 @@ int gInitialised_grid;
 // GLOBAL: CARM95 0x00551d80
 int gIt_or_fox;
 
-#define PACK_POWERUPS(car) car->power_up_levels[0] + (car->power_up_levels[1] << 3) + (car->power_up_levels[2] << 6);
+#define PACK_POWERUPS(car) ((car->power_up_levels[2] << 6) + (car->power_up_levels[1] << 3) + car->power_up_levels[0])
 
 // IDA: void __usercall SendCarData(tU32 pNext_frame_time@<EAX>)
 // FUNCTION: CARM95 0x0042f2d0
