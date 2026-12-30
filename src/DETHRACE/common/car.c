@@ -5719,8 +5719,8 @@ void PointCamera(br_vector3* pos, br_matrix34* m2) {
     m2->m[2][0] = -vn.v[0];
     m2->m[2][1] = 0.f;
     m2->m[2][2] = -vn.v[2];
-    dist = sqrt((m2->m[3][0] - pos->v[0]) * (m2->m[3][0] - pos->v[0])
-        + (m2->m[3][2] - pos->v[2]) * (m2->m[3][2] - pos->v[2]));
+    dist = BR_LENGTH2(((br_vector3*)m2->m[3])->v[0] - pos->v[0],
+        ((br_vector3*)m2->m[3])->v[2] - pos->v[2]);
     theta = -BR_ATAN2(m2->m[3][1] - pos->v[1], dist) + camera_ptr->field_of_view / 5;
     BrMatrix34PreRotateX(m2, theta);
 }
