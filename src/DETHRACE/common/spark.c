@@ -183,17 +183,6 @@ void DrawLine3DThroughBRender(br_vector3* pStart, br_vector3* pEnd) {
 
     gLine_model->vertices[0].p = *pStart;
     gLine_model->vertices[1].p = *pEnd;
-
-    // HACK: third vertex added by dethrace to work around BR_RSTYLE_EDGES (see `InitLineStuff`)
-    gLine_model->vertices[2].p = *pEnd;
-    gLine_model->vertices[2].p.v[0] += 0.001f;
-    gLine_model->vertices[2].p.v[1] += 0.001f;
-    gLine_model->vertices[2].p.v[2] += 0.001f;
-    gLine_model->vertices[2].red = gLine_model->vertices[1].red;
-    gLine_model->vertices[2].grn = gLine_model->vertices[1].grn;
-    gLine_model->vertices[2].blu = gLine_model->vertices[1].blu;
-    // HACK end
-
     BrModelUpdate(gLine_model, BR_MODU_VERTEX_POSITIONS);
     BrZbSceneRenderAdd(gLine_actor);
 }
