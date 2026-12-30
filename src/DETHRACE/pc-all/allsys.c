@@ -259,6 +259,10 @@ void PDSetKeyArray(int* pKeys, int pMark) {
             pKeys[i] = 0;
         }
     }
+#ifdef DETHRACE_FIX_BUGS
+    // Added by dethrace: gamepad buttons act as keys
+    PDGamepadSetKeyArray(pKeys, pMark);
+#endif
 }
 
 // FUNCTION: CARM95 0x004a7a49

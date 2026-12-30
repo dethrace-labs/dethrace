@@ -43,6 +43,9 @@ DemoTimeout = 240
 ; Which directory in the [Games] section to run
 DefaultGame = c1
 
+; Use a connected gamepad (layout in src/DETHRACE/pc-all/allgamepad.c, changeable in [Gamepad])
+Gamepad = 1
+
 ; Original physics updates every 40ms, causing noticable camera juddering when cornering at slow speed
 ; Enabling this runs physics every frame, smoothing movement out
 PhysicsPerFrame = 1
@@ -64,7 +67,37 @@ VolumeMultiplier = 1
 
 [Network]
 AdapterName = ""
+
+; Gamepad layout (SDL2 and SDL3 platforms), see "Gamepad" below
+[Gamepad]
+Steer = LeftStickX
+Throttle = RT
+Brake = LT
+Deadzone = 0.15
+Handbrake = A
+GearDown = RB
+Horn = LeftStick
+Recovery = Y
+Repair = X
+Cockpit = Back
+Map = B
+Menu = Start
+LookLeft = RightStickLeft
+LookForward = RightStickUp
+LookRight = RightStickRight
+Pratcam = DpadLeft
+MenuConfirm = A
+MenuBack = X, Start
+Rumble = 1
+RumblePedestrian = 0.35
+RumbleCar = 1.0
 ```
+
+## Gamepad
+
+With the SDL2 and SDL3 platforms, the first connected gamepad is used (`Gamepad = 0` in `[General]` turns it off). Steering, throttle and brake are analog; steering response becomes progressively gentler at higher speed, and keyboard control keeps working alongside it. In chase view the right stick swings the camera, scales its speed with deflection and recentres when released. In the menus the d-pad and the left stick move like the arrow keys, `MenuConfirm` is Enter and `MenuBack` is Escape. The gamepad rumbles when running over a pedestrian and when crashing into another car.
+
+Each action takes one or two inputs separated by a comma, or `None`. Inputs (Xbox names): `A`, `B`, `X`, `Y`, `Back`, `Guide`, `Start`, `LeftStick`, `RightStick` (stick presses), `LB`, `RB`, `DpadUp`, `DpadDown`, `DpadLeft`, `DpadRight`, `LeftStickLeft`/`Right`/`Up`/`Down`, `RightStickLeft`/`Right`/`Up`/`Down`, `LT`, `RT`. Actions: `Accelerate` (digital, in addition to `Throttle`), `Handbrake`, `GearDown`, `Horn`, `Recovery`, `Repair`, `Cockpit`, `Map`, `Menu`, `LookLeft`, `LookForward`, `LookRight`, `Pratcam`, `MenuConfirm`, `MenuBack`. Axes for `Steer`, `Throttle` and `Brake`: `None`, `LeftStickX`, `RightStickX`, `LT`, `RT`. `DETHRACE_GAMEPAD_DEBUG=1` logs every button change and the keys it sets.
 
 ## Order of precedence for game directory detection:
 1. Directory pointed to by DefaultGame

@@ -215,7 +215,7 @@ if(MSVC_42_FOR_RECCMP)
     target_sources(dethrace PRIVATE pc-win95/win95net.c)
 else()
     # dethrace-added cross platform sys and network implementation
-    target_sources(dethrace PRIVATE pc-all/allnet.c)
+    target_sources(dethrace PRIVATE pc-all/allnet.c pc-all/allgamepad.c)
 endif()
 target_sources(dethrace PRIVATE main.c)
 

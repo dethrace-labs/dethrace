@@ -1,4 +1,5 @@
 #include <SDL.h>
+#include <string.h>
 
 #include "harness.h"
 #include "harness/config.h"
@@ -22,6 +23,9 @@ static int render_width, render_height;
 static Uint32 last_frame_time;
 
 static void (*gKeyHandler_func)(void);
+
+static SDL_GameController* game_controller;
+static SDL_JoystickID game_controller_id = -1;
 
 // 32 bytes, 1 bit per key. Matches dos executable behavior
 static br_uint_32 key_state[8];
@@ -113,6 +117,11 @@ static int SDL2_Harness_SetWindowPos(void* hWnd, int x, int y, int nWidth, int n
 
 static void SDL2_Harness_DestroyWindow(void) {
     // SDL2_GL_DeleteContext(context);
+    if (game_controller != NULL) {
+        SDL2_GameControllerClose(game_controller);
+        game_controller = NULL;
+        game_controller_id = -1;
+    }
     if (window != NULL) {
         SDL2_DestroyWindow(window);
     }
@@ -124,6 +133,19 @@ static void SDL2_Harness_DestroyWindow(void) {
 // e.g. is_only_modifier(event.key.keysym.mod, KMOD_ALT) returns true when only the ALT key was pressed
 static int is_only_key_modifier(int modifier_flags, int flag_check) {
     return (modifier_flags & flag_check) && (modifier_flags & (KMOD_CTRL | KMOD_SHIFT | KMOD_ALT | KMOD_GUI)) == (modifier_flags & flag_check);
+}
+
+static void open_game_controller(int device_index) {
+    if (game_controller != NULL || !SDL2_IsGameController(device_index)) {
+        return;
+    }
+    game_controller = SDL2_GameControllerOpen(device_index);
+    if (game_controller == NULL) {
+        LOG_WARN2("Failed to open game controller: %s", SDL2_GetError());
+        return;
+    }
+    game_controller_id = SDL2_JoystickInstanceID(SDL2_GameControllerGetJoystick(game_controller));
+    LOG_INFO2("Using game controller: %s", SDL2_GameControllerName(game_controller));
 }
 
 static void SDL2_Harness_ProcessWindowMessages(void) {
@@ -164,6 +186,22 @@ static void SDL2_Harness_ProcessWindowMessages(void) {
             gKeyHandler_func();
             break;
 
+        case SDL_CONTROLLERDEVICEADDED:
+            open_game_controller(event.cdevice.which);
+            break;
+
+        case SDL_CONTROLLERDEVICEREMOVED:
+            if (game_controller != NULL && event.cdevice.which == game_controller_id) {
+                SDL2_GameControllerClose(game_controller);
+                game_controller = NULL;
+                game_controller_id = -1;
+                // pick up another controller if one is still connected
+                for (int i = 0; i < SDL2_NumJoysticks(); i++) {
+                    open_game_controller(i);
+                }
+            }
+            break;
+
         case SDL_WINDOWEVENT:
             if (event.window.event == SDL_WINDOWEVENT_RESIZED) {
                 calculate_viewport(event.window.data1, event.window.data2);
@@ -182,6 +220,46 @@ static void SDL2_Harness_SetKeyHandler(void (*handler_func)(void)) {
 
 static void SDL2_Harness_GetKeyboardState(br_uint_32* buffer) {
     memcpy(buffer, key_state, sizeof(key_state));
+}
+
+static float normalize_axis(Sint16 value) {
+    return value < 0 ? value / 32768.f : value / 32767.f;
+}
+
+static void SDL2_Harness_GetGamepadState(tHarness_gamepad_state* state) {
+    memset(state, 0, sizeof(*state));
+    if (game_controller == NULL) {
+        return;
+    }
+    state->connected = 1;
+    state->left_x = normalize_axis(SDL2_GameControllerGetAxis(game_controller, SDL_CONTROLLER_AXIS_LEFTX));
+    state->left_y = normalize_axis(SDL2_GameControllerGetAxis(game_controller, SDL_CONTROLLER_AXIS_LEFTY));
+    state->right_x = normalize_axis(SDL2_GameControllerGetAxis(game_controller, SDL_CONTROLLER_AXIS_RIGHTX));
+    state->right_y = normalize_axis(SDL2_GameControllerGetAxis(game_controller, SDL_CONTROLLER_AXIS_RIGHTY));
+    state->left_trigger = normalize_axis(SDL2_GameControllerGetAxis(game_controller, SDL_CONTROLLER_AXIS_TRIGGERLEFT));
+    state->right_trigger = normalize_axis(SDL2_GameControllerGetAxis(game_controller, SDL_CONTROLLER_AXIS_TRIGGERRIGHT));
+    for (int i = 0; i < eGamepad_button_count; i++) {
+        if (SDL2_GameControllerGetButton(game_controller, (SDL_GameControllerButton)i)) {
+            state->buttons |= 1u << i;
+        }
+    }
+}
+
+static void SDL2_Harness_RumbleGamepad(float low, float high, br_uint_32 duration_ms) {
+    if (game_controller == NULL) {
+        return;
+    }
+    if (low < 0.f) {
+        low = 0.f;
+    } else if (low > 1.f) {
+        low = 1.f;
+    }
+    if (high < 0.f) {
+        high = 0.f;
+    } else if (high > 1.f) {
+        high = 1.f;
+    }
+    SDL2_GameControllerRumble(game_controller, (Uint16)(low * 65535.f), (Uint16)(high * 65535.f), duration_ms);
 }
 
 static int SDL2_Harness_GetMouseButtons(int* pButton1, int* pButton2) {
@@ -259,6 +337,14 @@ static void SDL2_Harness_CreateWindow(const char* title, int width, int height, 
 
     if (SDL2_Init(SDL_INIT_VIDEO) != 0) {
         LOG_PANIC2("SDL_INIT_VIDEO error: %s", SDL2_GetError());
+    }
+
+    if (SDL2_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0) {
+        LOG_WARN2("SDL_INIT_GAMECONTROLLER error: %s", SDL2_GetError());
+    } else {
+        for (int i = 0; i < SDL2_NumJoysticks(); i++) {
+            open_game_controller(i);
+        }
     }
 
     extra_window_flags = SDL_WINDOW_RESIZABLE;
@@ -391,6 +477,8 @@ static int SDL2_Harness_Platform_Init(tHarness_platform* platform) {
     platform->DestroyWindow = SDL2_Harness_DestroyWindow;
     platform->SetKeyHandler = SDL2_Harness_SetKeyHandler;
     platform->GetKeyboardState = SDL2_Harness_GetKeyboardState;
+    platform->GetGamepadState = SDL2_Harness_GetGamepadState;
+    platform->RumbleGamepad = SDL2_Harness_RumbleGamepad;
     platform->GetMousePosition = SDL2_Harness_GetMousePosition;
     platform->GetMouseButtons = SDL2_Harness_GetMouseButtons;
     platform->ShowErrorMessage = SDL2_Harness_ShowErrorMessage;
