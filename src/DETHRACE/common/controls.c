@@ -2432,7 +2432,9 @@ void CycleCarSimplificationLevel(void) {
 void ToggleAccessoryRendering(void) {
     int on;
 
-    if (gNet_mode == eNet_mode_none) {
+    if (gNet_mode != eNet_mode_none) {
+        NewTextHeadupSlot(eHeadupSlot_misc, 0, 2000, -kFont_MEDIUMHD, GetMiscString(kMiscString_NetGamesAlwaysAccessorized));
+    } else {
         on = !GetAccessoryRendering();
         SetAccessoryRendering(on);
         if (on) {
@@ -2440,8 +2442,6 @@ void ToggleAccessoryRendering(void) {
         } else {
             NewTextHeadupSlot(eHeadupSlot_misc, 0, 2000, -kFont_MEDIUMHD, GetMiscString(kMiscString_AccessoriesOff));
         }
-    } else {
-        NewTextHeadupSlot(eHeadupSlot_misc, 0, 2000, -kFont_MEDIUMHD, GetMiscString(kMiscString_NetGamesAlwaysAccessorized));
     }
 }
 
