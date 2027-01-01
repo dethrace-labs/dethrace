@@ -1090,17 +1090,17 @@ void ResetScreenWobble(void) {
 }
 
 // Look up a cosine in the first quadrant; callers supply the quadrant folding.
-#define COSINE_TABLE_LOOKUP(angle, scale) gCosine_array[(unsigned int)((angle) / DR_PI * (scale))]
+#define COSINE_TABLE_LOOKUP(angle) gCosine_array[(unsigned int)((angle) / DR_PI * 128.0)]
 
-// Keep the float rounding at the inner quadrant joins for the concussion effect.
-#define CONCUSSION_COSINE(angle) \
+// Keep float rounding at the inner quadrant joins for both effects.
+#define TABLE_COSINE(angle) \
     ((angle) > DR_3PI_OVER_2 \
-            ? COSINE_TABLE_LOOKUP(TAU - (angle), 128.f) \
+            ? COSINE_TABLE_LOOKUP(TAU - (angle)) \
             : (float)((angle) > DR_PI \
-                  ? -COSINE_TABLE_LOOKUP((angle) - DR_PI, 128.f) \
+                  ? -COSINE_TABLE_LOOKUP((angle) - DR_PI) \
                   : (float)((angle) > DR_PI / 2.0 \
-                        ? -COSINE_TABLE_LOOKUP(DR_PI - (angle), 128.f) \
-                        : COSINE_TABLE_LOOKUP((angle), 128.f))))
+                        ? -COSINE_TABLE_LOOKUP(DR_PI - (angle)) \
+                        : COSINE_TABLE_LOOKUP((angle)))))
 
 // IDA: void __usercall CalculateWobblitude(tU32 pThe_time@<EAX>)
 // FUNCTION: CARM95 0x004b6baf
@@ -1111,44 +1111,36 @@ void CalculateWobblitude(tU32 pThe_time) {
     double mod_angle;
     double cosine_over_angle;
 
-    if (gProgram_state.new_view != eView_undefined) {
-        return;
-    }
-    gScreen_wobble_x = 0;
-    gScreen_wobble_y = 0;
-    for (i = 0; i < COUNT_OF(gWobble_array); i++) {
-        if (gWobble_array[i].time_started != 0) {
-            time_going = pThe_time - gWobble_array[i].time_started;
-            if (time_going > 1000) {
-                gWobble_array[i].time_started = 0;
-            } else {
-                mod_angle = fmod(time_going / gWobble_array[i].period, TAU);
-                if (mod_angle > DR_3PI_OVER_2) {
-                    cosine_over_angle = COSINE_TABLE_LOOKUP(TAU - mod_angle, 128.0);
-                } else if (mod_angle > DR_PI) {
-                    cosine_over_angle = -COSINE_TABLE_LOOKUP(mod_angle - DR_PI, 128.0);
-                } else if (mod_angle > DR_PI_OVER_2) {
-                    cosine_over_angle = -COSINE_TABLE_LOOKUP(DR_PI - mod_angle, 128.0);
+    if (gProgram_state.new_view == eView_undefined) {
+        gScreen_wobble_x = 0;
+        gScreen_wobble_y = 0;
+        for (i = 0; i < COUNT_OF(gWobble_array); i++) {
+            if (gWobble_array[i].time_started != 0) {
+                time_going = pThe_time - gWobble_array[i].time_started;
+                if (time_going > 1000) {
+                    gWobble_array[i].time_started = 0;
                 } else {
-                    cosine_over_angle = COSINE_TABLE_LOOKUP(mod_angle, 128.0);
+                    angle = (pThe_time - gWobble_array[i].time_started) / gWobble_array[i].period;
+                    mod_angle = fmod(angle, TAU);
+                    cosine_over_angle = TABLE_COSINE(mod_angle)
+                                        / ((double)(pThe_time - gWobble_array[i].time_started) * 0.0035 + 1.0);
+                    gScreen_wobble_x = (gWobble_array[i].amplitude_x * cosine_over_angle + gScreen_wobble_x);
+                    gScreen_wobble_y = (gWobble_array[i].amplitude_y * cosine_over_angle + gScreen_wobble_y);
                 }
-                angle = cosine_over_angle / ((double)(pThe_time - gWobble_array[i].time_started) * 0.0035f + 1.0f);
-                gScreen_wobble_x = (gWobble_array[i].amplitude_x * angle + gScreen_wobble_x);
-                gScreen_wobble_y = (gWobble_array[i].amplitude_y * angle + gScreen_wobble_y);
             }
         }
+        if (gScreen_wobble_x > gCurrent_graf_data->cock_margin_x) {
+            gScreen_wobble_x = gCurrent_graf_data->cock_margin_x;
+        } else if (gScreen_wobble_x < -gCurrent_graf_data->cock_margin_x) {
+            gScreen_wobble_x = -gCurrent_graf_data->cock_margin_x;
+        }
+        if (gScreen_wobble_y > gCurrent_graf_data->cock_margin_y) {
+            gScreen_wobble_y = gCurrent_graf_data->cock_margin_y;
+        } else if (gScreen_wobble_y < -gCurrent_graf_data->cock_margin_y) {
+            gScreen_wobble_y = -gCurrent_graf_data->cock_margin_y;
+        }
+        PipeSingleScreenShake(gScreen_wobble_x, gScreen_wobble_y);
     }
-    if (gScreen_wobble_x > gCurrent_graf_data->cock_margin_x) {
-        gScreen_wobble_x = gCurrent_graf_data->cock_margin_x;
-    } else if (gScreen_wobble_x < -gCurrent_graf_data->cock_margin_x) {
-        gScreen_wobble_x = -gCurrent_graf_data->cock_margin_x;
-    }
-    if (gScreen_wobble_y > gCurrent_graf_data->cock_margin_y) {
-        gScreen_wobble_y = gCurrent_graf_data->cock_margin_y;
-    } else if (gScreen_wobble_y < -gCurrent_graf_data->cock_margin_y) {
-        gScreen_wobble_y = -gCurrent_graf_data->cock_margin_y;
-    }
-    PipeSingleScreenShake(gScreen_wobble_x, gScreen_wobble_y);
 }
 
 // IDA: void __usercall CalculateConcussion(tU32 pThe_time@<EAX>)
@@ -1173,7 +1165,7 @@ void CalculateConcussion(tU32 pThe_time) {
                     if (the_amplitude != 0.0f) {
                         angle = time_difference / gConcussion.periods.m[i][j];
                         mod_angle = fmod(angle, TAU);
-                        cosine_over_angle = CONCUSSION_COSINE(mod_angle)
+                        cosine_over_angle = TABLE_COSINE(mod_angle)
                                             / ((double)time_difference * 0.02 + 1.0f);
                         gCamera->t.t.mat.m[i][j] = cosine_over_angle * the_amplitude + gCamera->t.t.mat.m[i][j];
                         gRearview_camera->t.t.mat.m[i][j] = cosine_over_angle * the_amplitude + gRearview_camera->t.t.mat.m[i][j];
@@ -1184,7 +1176,7 @@ void CalculateConcussion(tU32 pThe_time) {
     }
 }
 
-#undef CONCUSSION_COSINE
+#undef TABLE_COSINE
 #undef COSINE_TABLE_LOOKUP
 
 // IDA: void __cdecl SufferFromConcussion(float pSeriousness)
